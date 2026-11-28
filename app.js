@@ -283,6 +283,31 @@
     $('#iTeam').onchange = renderInjuries;
     renderInjuries();
   }
+  // Owner-only manual update: the button shows on devices that opened the hub once with ?admin
+  // (?admin=0 hides it again). It opens the GitHub workflow page, where the owner taps
+  // "Run workflow"; no key lives in this public page. The page then waits for the new report.
+  function initInjRun() {
+    let admin = false;
+    try {
+      const q = new URLSearchParams(location.search).get('admin');
+      if (q !== null) localStorage.setItem('hubAdmin', q === '0' ? '' : '1');
+      admin = !!localStorage.getItem('hubAdmin');
+    } catch (e) {}
+    const btn = $('#injRun'); btn.hidden = !admin;
+    btn.onclick = () => {
+      window.open('https://github.com/pzacsweeps/euroleague-hub/actions/workflows/update-injuries.yml', '_blank', 'noopener');
+      const was = INJ?.fetched || '', t0 = Date.now(), w = $('#injWait');
+      w.hidden = false; w.textContent = 'On GitHub tap "Run workflow". This page reloads when the new report is live (2-4 min)…';
+      clearInterval(initInjRun.timer);
+      initInjRun.timer = setInterval(async () => {
+        try {
+          const j = await (await fetch('data/injuries.json?t=' + Date.now(), { cache: 'no-store' })).json();
+          if (j.fetched && j.fetched !== was) { clearInterval(initInjRun.timer); location.reload(); return; }
+        } catch (e) {}
+        if (Date.now() - t0 > 10 * 60 * 1000) { clearInterval(initInjRun.timer); w.textContent = 'No new report yet. Check the run on GitHub, then refresh.'; }
+      }, 20000);
+    };
+  }
   function nextGameOf(t) {
     return D.games.filter(g => !g.played && (g.home === t || g.away === t)).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''))[0];
   }
@@ -457,8 +482,8 @@
     return fetch('data/injuries.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(inj => {
       INJ = inj;
       if (INJ) Object.values(INJ.teams).flat().forEach(e => { if (e.pid) INJP[e.pid] = e; });
-      initSchedule(); initMatchup(); initLog(); initInjuries();
-    const h = location.hash.replace('#', '');
+      initSchedule(); initMatchup(); initLog(); initInjuries(); initInjRun();
+    const h = location.hash.replace('#', '').split('?')[0];
     if (['schedule', 'matchup', 'log', 'injuries'].includes(h)) showTab(h);
       window.addEventListener('hashchange', () => { const t = location.hash.replace('#', '').split('?')[0]; if (['schedule', 'matchup', 'log', 'injuries'].includes(t)) showTab(t); });
     });

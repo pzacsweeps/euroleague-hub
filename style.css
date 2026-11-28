@@ -306,3 +306,8 @@ h1 em{font-style:normal;color:var(--org)}
   .summary .stat b{font-size:18px}
   .summary .stat.who{grid-column:1/-1}
 }
+
+.inj-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.run-btn{background:var(--org);color:#fff;border:0;border-radius:999px;padding:7px 14px;font-weight:700;font-size:12px;cursor:pointer}
+.run-btn:hover{filter:brightness(1.1)}
+#injWait{max-width:320px;text-align:right}
