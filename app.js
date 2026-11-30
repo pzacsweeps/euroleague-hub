@@ -24,12 +24,24 @@
   }
 
   // ---------- tabs ----------
-  function showTab(name) {
+  // Each tab switch is a step in the browser history, so Back / Forward move between tabs.
+  // Every tab remembers its scroll position for when you come back to it.
+  const TABS = ['schedule', 'matchup', 'log', 'injuries'];
+  const tabScroll = {};
+  let curTab = 'schedule';
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+  function showTab(name, fromHistory) {
+    if (!TABS.includes(name)) name = 'schedule';
+    tabScroll[curTab] = window.scrollY;
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'tab-' + name));
-    try { history.replaceState(null, '', '#' + name); } catch (e) {}
-    window.scrollTo({ top: 0 });
+    if (!fromHistory && location.hash !== '#' + name) { try { history.pushState({ tab: name }, '', '#' + name); } catch (e) {} }
+    curTab = name;
+    const y = fromHistory ? (tabScroll[name] || 0) : 0;
+    requestAnimationFrame(() => window.scrollTo({ top: y }));
   }
+  const tabFromUrl = () => location.hash.replace('#', '').split('?')[0] || 'schedule';
+  window.addEventListener('popstate', () => showTab(tabFromUrl(), true));
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
   // ---------- SCHEDULE ----------
@@ -484,8 +496,8 @@
       if (INJ) Object.values(INJ.teams).flat().forEach(e => { if (e.pid) INJP[e.pid] = e; });
       initSchedule(); initMatchup(); initLog(); initInjuries(); initInjRun();
     const h = location.hash.replace('#', '').split('?')[0];
-    if (['schedule', 'matchup', 'log', 'injuries'].includes(h)) showTab(h);
-      window.addEventListener('hashchange', () => { const t = location.hash.replace('#', '').split('?')[0]; if (['schedule', 'matchup', 'log', 'injuries'].includes(t)) showTab(t); });
+    showTab(TABS.includes(h) ? h : 'schedule', true);
+      try { history.replaceState({ tab: curTab }, '', '#' + curTab); } catch (e) {}
     });
   }).catch(err => {
     $('#schedList').innerHTML = `<div class="empty">Couldn't load the data (${esc(err.message)}).</div>`;

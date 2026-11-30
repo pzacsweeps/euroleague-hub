@@ -332,3 +332,17 @@ h1 em{font-style:normal;color:var(--org)}
   .tabbar{padding:8px 0}
   .tabbar .tabs button{flex-direction:column;gap:3px;min-height:52px;padding:6px 2px!important;font-size:12px!important}
 }
+
+@font-face{font-family:"HubMark";font-style:italic;font-weight:900;font-display:swap;src:url(assets/wordmark.woff2) format("woff2")}
+/* ===== header v3: bare league logo, italic wordmark, tagline ===== */
+.logo{width:auto!important;height:64px!important;flex:none!important;background:none!important;padding:0!important;border-radius:0!important;object-fit:contain;filter:drop-shadow(0 0 16px rgba(255,107,0,.3))}
+.brand-bar{width:1px;height:50px;background:linear-gradient(rgba(58,69,96,0),#3a4560,rgba(58,69,96,0));flex:none}
+.brand h1,h1{font:900 italic 50px/.92 "HubMark","Barlow Condensed",sans-serif!important;letter-spacing:.01em!important;text-transform:uppercase;margin:0}
+.brand-tag{font:600 11px Inter,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#8d97ab;margin-top:6px}
+.brand .sub,.brand .status{margin-top:3px!important}
+.brand .sub,.brand .status .chip{font-size:12px!important;color:#5d667a!important}
+@media (max-width:600px){
+  .logo{height:50px!important}.brand-bar{height:40px}
+  .brand h1,h1{font-size:40px!important}
+  .brand-tag{font-size:9px;letter-spacing:.14em}
+}
