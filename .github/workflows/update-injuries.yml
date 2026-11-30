@@ -5,7 +5,7 @@ name: Update injuries
 # 30 minutes before it. Can also be run by hand at any time.
 on:
   schedule:
-    - cron: "4,19,34,49 14-19 * * 2-5"
+    - cron: "4 16 * * 2-5"
   workflow_dispatch: {}
 
 permissions:

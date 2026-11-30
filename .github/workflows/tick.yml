@@ -1,0 +1,46 @@
+name: Tick
+
+# Started every 15 minutes by an outside scheduler (cron-job.org), which is far more
+# reliable than GitHub's own schedule. scripts/auto.py tick decides what is due:
+# stats the morning after a round, injuries on game-day mornings and before the first tip-off.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hub-data
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: What is due?
+        id: check
+        run: python3 scripts/auto.py tick
+      - name: Update stats
+        if: steps.check.outputs.stats == 'true'
+        run: |
+          python3 scripts/update_data.py
+          python3 scripts/auto.py stats --mark "${{ steps.check.outputs.round }}"
+      - name: Update injuries
+        if: steps.check.outputs.injuries == 'true'
+        continue-on-error: true
+        run: |
+          python3 scripts/update_injuries.py
+          python3 scripts/auto.py injuries --mark "${{ steps.check.outputs.slot }}"
+      - name: Commit if changed
+        if: steps.check.outputs.stats == 'true' || steps.check.outputs.injuries == 'true'
+        run: |
+          git config user.name "euroleague-hub-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Tick update $(date -u +'%Y-%m-%d %H:%M UTC')"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1

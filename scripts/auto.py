@@ -162,6 +162,30 @@ def main():
         emit_many(due=due)
         return
 
+    if kind == "tick":
+        # Called every 15 min by an outside scheduler (cron-job.org). One schedule read per tick:
+        #  - from 07:30 UTC: stats the morning after a round is complete; injuries on game days
+        #  - pre-game: injuries in the 100 min before the first tip-off (again if 30+ min old)
+        games = schedule()
+        today = save_today(st, t, games)
+        s_due, s_why, rnd = stats_due(t, games, st)
+        morning = t.hour * 60 + t.minute >= 7 * 60 + 30
+        stats = morning and s_due
+        inj, slot, why = False, "none", []
+        if stats:
+            why.append(s_why)
+        if morning and today["games"] and st.get("injuries", {}).get("morning") != today["date"]:
+            inj, slot = True, "morning"; why.append("morning injuries")
+        if today.get("firstTip"):
+            first = datetime.strptime(today["firstTip"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            last = st.get("injuries", {}).get("pregameAt")
+            last = datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if last else None
+            if first - PREGAME_FROM <= t < first and not (last and last.date() == t.date() and t - last < timedelta(minutes=45)):
+                inj, slot = True, "pregame"; why.append(f"pre-game, first tip-off {first:%H:%M} UTC")
+        print(" | ".join(why) or "nothing due")
+        emit_many(stats=stats, round=f"round-{rnd}", injuries=inj, slot=slot)
+        return
+
     sys.exit(f"unknown command {kind}")
 
 
