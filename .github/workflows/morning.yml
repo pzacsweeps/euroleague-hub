@@ -4,9 +4,8 @@ name: Morning update
 #  - updates the stats if a round was completed (the morning after its last game)
 #  - updates injuries if there are games today, and saves today's first tip-off
 #    time so the pre-game check can run without reading the schedule again
+# Timed runs now come from tick.yml (started by cron-job.org); this stays for manual runs.
 on:
-  schedule:
-    - cron: "34 7 * * *"
   workflow_dispatch: {}
 
 permissions:

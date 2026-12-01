@@ -3,9 +3,8 @@ name: Update injuries
 # Pre-game: on Tue-Fri afternoons/evenings a quick check (no network calls) looks
 # at today's saved first tip-off time and pulls the injury report once, about
 # 30 minutes before it. Can also be run by hand at any time.
+# Timed runs now come from tick.yml (started by cron-job.org); this stays for manual runs.
 on:
-  schedule:
-    - cron: "4 16 * * 2-5"
   workflow_dispatch: {}
 
 permissions:
