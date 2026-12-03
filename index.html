@@ -7,7 +7,7 @@
 <meta name="description" content="EuroLeague schedule, team matchups, defence vs position and every player's game log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202611301354">
+<link rel="stylesheet" href="style.css?v=202612031655">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preload" href="assets/wordmark.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -61,39 +61,60 @@
       <label class="fld">Away <select id="mAway"></select></label>
     </div>
     <div id="mHead" class="mhead"></div>
-    <div class="card">
-      <h2 class="h2">Game prop check <small>enter the bookie's lines · cover and over counts from this season's results</small></h2>
-      <div class="gp-in">
-        <label class="fld"><span class="flt">Handicap <b id="gpHomeLab"></b></span>
-          <input id="gpSpread" type="number" step="0.5" inputmode="decimal">
-        </label>
-        <label class="fld">Total points
-          <input id="gpTotal" type="number" step="1" min="0.5" inputmode="decimal">
-        </label>
-        <label class="fld">Games
-          <select id="gpLast"><option value="0">Whole season</option><option value="5">Last 5</option><option value="10">Last 10</option></select>
-        </label>
-        <button class="ghost" id="gpProj" title="Reset the lines to the hub's projection">Use projection</button>
-        <p class="hint gp-proj" id="gpProjTxt"></p>
+    <div class="subtabs" role="tablist" id="mSubtabs">
+      <button role="tab" data-s="cmp">Team Comparison</button>
+      <button role="tab" data-s="h2h">Head to Head</button>
+      <button role="tab" data-s="props">Prop Check</button>
+      <button role="tab" data-s="lineups">Lineups</button>
+    </div>
+    <div class="msub" id="ms-cmp">
+      <p class="sub-note">Ranks in brackets: 1 = best in the league. Defence vs position: #1 = gives up the most.</p>
+      <div class="card">
+        <h2 class="h2">Team comparison</h2>
+        <div id="mCompare"></div>
       </div>
-      <div id="gpOut" class="two gp-two"></div>
+      <div class="card">
+        <h2 class="h2">Defence vs position</h2>
+        <div id="mDvp" class="dvp-grid"></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot soft"></i>Soft matchup (opp ranks 1 to 6, allows a lot)</span>
+        <span><i class="dot mid"></i>Neutral</span>
+        <span><i class="dot tough"></i>Tough matchup (opp ranks 15 to 20)</span>
+      </div>
     </div>
-    <div class="card">
-      <h2 class="h2">Team comparison <small>season averages, rank of 20 in brackets</small></h2>
-      <div id="mCompare"></div>
+    <div class="msub" id="ms-h2h" hidden>
+      <div class="card" id="mH2H"></div>
     </div>
-    <div class="card">
-      <h2 class="h2">Defence vs position <small>per game allowed to each position, #1 = gives up the most</small></h2>
-      <div id="mDvp" class="dvp-grid"></div>
+    <div class="msub" id="ms-props" hidden>
+      <div class="card">
+        <h2 class="h2">Game prop check</h2>
+        <div class="gp-in">
+          <label class="fld"><span class="flt">Handicap <b id="gpHomeLab"></b></span>
+            <input id="gpSpread" type="number" step="0.5" inputmode="decimal">
+          </label>
+          <label class="fld">Total points
+            <input id="gpTotal" type="number" step="1" min="0.5" inputmode="decimal">
+          </label>
+          <label class="fld">Games
+            <select id="gpLast"><option value="0">Whole season</option><option value="5">Last 5</option><option value="10">Last 10</option></select>
+          </label>
+          <button class="ghost" id="gpProj" title="Reset the lines to the hub's projection">Use projection</button>
+          <p class="hint gp-proj" id="gpProjTxt"></p>
+        </div>
+        <div id="gpOut" class="two gp-two"></div>
+      </div>
     </div>
-    <div class="legend">
-      <span><i class="dot soft"></i>Soft matchup (opp ranks 1 to 6, allows a lot)</span>
-      <span><i class="dot mid"></i>Neutral</span>
-      <span><i class="dot tough"></i>Tough matchup (opp ranks 15 to 20)</span>
-    </div>
-    <div class="two">
-      <div class="card" id="mPlayersHome"></div>
-      <div class="card" id="mPlayersAway"></div>
+    <div class="msub" id="ms-lineups" hidden>
+      <div class="legend">
+        <span><i class="dot soft"></i>Soft matchup (opp ranks 1 to 6, allows a lot)</span>
+        <span><i class="dot mid"></i>Neutral</span>
+        <span><i class="dot tough"></i>Tough matchup (opp ranks 15 to 20)</span>
+      </div>
+      <div class="two">
+        <div class="card" id="mPlayersHome"></div>
+        <div class="card" id="mPlayersAway"></div>
+      </div>
     </div>
   </section>
 
@@ -157,6 +178,6 @@
     <span class="unoff">Unofficial fan site, not affiliated with EuroLeague Basketball.</span>
   </div>
 </footer>
-<script src="app.js?v=202611301354"></script>
+<script src="app.js?v=202612031655"></script>
 </body>
 </html>

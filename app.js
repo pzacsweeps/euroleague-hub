@@ -143,6 +143,7 @@
     const first = D.games.filter(g => g.round === nr && !g.played).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''))[0]
       || D.games.find(g => g.round === nr);
     if (first) setMatchup(first.home, first.away, first.code);
+    showSub(mSub);
   }
 
   function setMatchup(h, a, code) {
@@ -194,10 +195,11 @@
     $('#mPlayersHome').innerHTML = playersVs(h, a);
     $('#mPlayersAway').innerHTML = playersVs(a, h);
     document.querySelectorAll('.pm .pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
+    renderH2H();
   }
 
   function playersVs(team, opp) {
-    const ps = D.players.filter(p => p.team === team && p.gp > 0).sort((x, y) => y.min - x.min);
+    const ps = D.players.filter(p => p.team === team && p.gp > 0).sort((x, y) => y.min - x.min).slice(0, 10);   // the rotation: top 10 by minutes
     const dv = D.dvp[opp];
     const injList = (INJ?.teams?.[team] || []).filter(e => e.status !== 'Ready');
     const strip = injList.length ? `<div class="mi">${injList.map(e => `<span><span class="st-pill st-${esc(e.status)}">${esc(e.status)}</span> <b>${esc(e.name)}</b>${e.reason ? ' · ' + esc(e.reason) : ''}</span>`).join('')}</div>` : '';
@@ -208,9 +210,65 @@
         const r = dv?.[p.pos]?.rank?.[k];
         return `<td><div class="st"><b>${n1(p[k])}</b><span class="${rankCls(r)}" title="${esc(short(opp))} allows ${n1(dv?.[p.pos]?.[k])} ${k.toUpperCase()} per game to ${POS[p.pos]}s">#${r ?? '–'}</span></div></td>`;
       }).join('') + '</tr>'; }).join('');
-    return `<h2 class="h2">${crest(team)}${esc(short(team))} players <small>vs ${esc(short(opp))} defence by position · tap a name for his game log</small></h2>
+    return `<h2 class="h2">${crest(team)}${esc(short(team))} lineup <small>top 10 by minutes · vs ${esc(short(opp))} defence </small></h2>
       ${strip}<div class="tablewrap" style="border:0;background:none"><table class="pm"><thead><tr><th class="t">Player</th>${STATS4.map(s => `<th>${s[1]}</th>`).join('')}</tr></thead>
       <tbody>${body || `<tr><td colspan="5" class="empty">No games played yet.</td></tr>`}</tbody></table></div>`;
+  }
+
+  // ---------- MATCHUP SUB-PAGES ----------
+  const SUBS = ['cmp', 'h2h', 'props', 'lineups'];
+  let mSub = 'cmp';
+  try { mSub = localStorage.getItem('hubMSub') || 'cmp'; } catch (e) {}
+  function showSub(v) {
+    if (!SUBS.includes(v)) v = 'cmp';
+    mSub = v; try { localStorage.setItem('hubMSub', v); } catch (e) {}
+    document.querySelectorAll('#mSubtabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.s === v));
+    SUBS.forEach(k => { $('#ms-' + k).hidden = k !== v; });
+    if (v === 'h2h') renderH2H();
+  }
+  $('#mSubtabs').onclick = e => { const b = e.target.closest('button'); if (b) showSub(b.dataset.s); };
+
+  // ---------- HEAD TO HEAD: every meeting in the stored history + this season's results ----------
+  const H2H_URL = () => 'data/h2h.json';
+  const PHASE = { RS: 'Regular', TS: 'Top 16', PI: 'Play-in', PO: 'Playoffs', FF: 'Final Four' };
+  const h2hCache = {}, h2hOpt = { last: 0 };
+  const h2hData = team => { const u = H2H_URL(team); return h2hCache[u] ||= fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); };
+  function renderH2H() {
+    if (mSub !== 'h2h') return;
+    const A = state.mHome, B = state.mAway, key = A + '|' + B, el = $('#mH2H');
+    if (!el.innerHTML || el.dataset.k !== key) el.innerHTML = '<div class="empty">Loading every meeting…</div>';
+    el.dataset.k = key;
+    h2hData(A).then(j => {
+      if (mSub !== 'h2h' || state.mHome + '|' + state.mAway !== key) return;
+      const curLab = (s => `${s.slice(1)}-${String(+s.slice(1) + 1).slice(2)}`)(D.season);
+      let gs = [];
+      if (j) { const F = Object.fromEntries(j.fields.map((f, i) => [f, i]));
+        gs = j.games.filter(r => (r[F.home] === A && r[F.away] === B) || (r[F.home] === B && r[F.away] === A))
+          .map(r => ({ date: r[F.date], season: r[F.season], phase: r[F.phase], home: r[F.home], hs: r[F.hs], as: r[F.as], neutral: F.neutral != null && r[F.neutral] })); }
+      D.games.filter(g => g.played && ((g.home === A && g.away === B) || (g.home === B && g.away === A)))
+        .forEach(g => gs.push({ date: (g.local || g.day || g.utc || '').slice(0, 10), season: curLab, phase: g.phase || 'RS', home: g.home, hs: g.hs, as: g.as, neutral: false, cur: true }));
+      gs.sort((x, y) => y.date.localeCompare(x.date));
+      const all = gs.length;
+      if (h2hOpt.last) gs = gs.slice(0, h2hOpt.last);
+      const sel = `<label class="fld h2h-sel">Meetings <select id="h2hLast">${[[0, 'All since ' + (j ? j.from : curLab)], [10, 'Last 10'], [5, 'Last 5']].map(([v, l]) => `<option value="${v}"${v === h2hOpt.last ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
+      const head = `<div class="h2h-h"><h2 class="h2">${crest(A)}${esc(short(A))} <span class="vsm">vs</span> ${crest(B)}${esc(short(B))}</h2>${sel}</div>`;
+      if (!gs.length) { el.innerHTML = head + `<div class="empty">${j ? 'No meetings between these teams since ' + j.from + '.' : 'History not available yet.'}</div>`; bind(); return; }
+      const r = gs.map(g => { const aH = g.home === A, af = aH ? g.hs : g.as, bf = aH ? g.as : g.hs; return { ...g, aH, af, bf, m: af - bf, tot: g.hs + g.as }; });
+      const rec = a => `${a.filter(x => x.m > 0).length}-${a.filter(x => x.m < 0).length}`;
+      const avg = k => r.reduce((s, x) => s + x[k], 0) / r.length;
+      const ha = r.filter(x => !x.neutral && x.aH), aw = r.filter(x => !x.neutral && !x.aH), last = r[0];
+      const k = (lab, v, sub) => `<div><span>${lab}</span><b>${v}</b><i>${sub}</i></div>`;
+      const sA = esc(short(A)), sB = esc(short(B));
+      const kp = `<div class="gpk h2k">${k(sA + ' record', rec(r), `${r.length} meeting${r.length > 1 ? 's' : ''}${h2hOpt.last && all > r.length ? ' of ' + all : ''}`)}${k('At ' + sA, ha.length ? rec(ha) : '–', sA + ' home games')}${k('At ' + sB, aw.length ? rec(aw) : '–', sA + ' away games')}
+        ${k('Avg total', avg('tot').toFixed(1), `${sA} ${avg('af').toFixed(1)} · ${sB} ${avg('bf').toFixed(1)}`)}${k('Avg margin', sgn(+avg('m').toFixed(1)), 'for ' + sA)}
+        ${k('Last meeting', `${last.m > 0 ? sA : sB} ${Math.max(last.af, last.bf)}-${Math.min(last.af, last.bf)}`, `${new Date(last.date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`)}</div>`;
+      const rows = r.map(x => `<tr class="${x.cur ? 'venue' : ''}"><td>${esc(x.season)}</td><td class="t">${PHASE[x.phase] || esc(x.phase || '')}</td>
+        <td>${new Date(x.date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</td><td class="t">${x.neutral ? 'Neutral' : (x.aH ? 'vs ' : '@ ') + sB}</td>
+        <td><span class="tag ${x.m > 0 ? 'w' : 'l'}">${x.m > 0 ? 'W' : 'L'}</span> ${x.af}-${x.bf}</td><td class="mg">${sgn(x.m)}</td><td>${x.tot}</td></tr>`).join('');
+      el.innerHTML = head + kp + `<div class="tablewrap" style="border:0;background:none"><table class="gpl"><thead><tr><th>Season</th><th class="t">Stage</th><th>Date</th><th class="t">Venue</th><th>${sA}</th><th class="mg">Margin</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      bind();
+      function bind() { const s = $('#h2hLast'); if (s) s.onchange = e => { h2hOpt.last = +e.target.value; renderH2H(); }; }
+    });
   }
 
   // ---------- GAME PROP CHECK ----------
