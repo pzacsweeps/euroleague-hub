@@ -1,0 +1,18 @@
+name: Head-to-head history
+# Run by hand once a season (after the Final Four): stores every EuroLeague game since 2000-01 up to last season.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: hub-data
+  cancel-in-progress: false
+jobs:
+  h2h:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/update_h2h.py
+      - run: |
+          git config user.name "euroleague-hub-bot"; git config user.email "actions@users.noreply.github.com"
+          git add data/h2h.json && git commit -m "Head-to-head history" && (git pull --rebase -q; git push) || echo "no change"
