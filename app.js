@@ -191,6 +191,7 @@
         }).join('') + '</tr>').join('') + '</tbody></table></div>';
     };
     $('#mDvp').innerHTML = dvpTable(a, short(h)) + dvpTable(h, short(a));
+    $('#mDvp2').innerHTML = $('#mDvp').innerHTML;   // same tables on the Lineups page
 
     $('#mPlayersHome').innerHTML = playersVs(h, a);
     $('#mPlayersAway').innerHTML = playersVs(a, h);
