@@ -220,7 +220,7 @@
   const stState = { conf: 'E' };
   function standings(codes) {
     const S = {};
-    codes.forEach(c => S[c] = { c, w: 0, l: 0, pf: 0, pa: 0, hw: 0, hl: 0, aw: 0, al: 0, res: [] });
+    Object.keys(D.teams).forEach(c => S[c] = { c, w: 0, l: 0, pf: 0, pa: 0, hw: 0, hl: 0, aw: 0, al: 0, res: [] });
     const gs = D.games.filter(g => g.played && (g.phase || 'RS') === 'RS' && S[g.home] && S[g.away] && !/championship/i.test(g.note || ''))
       .sort((x, y) => (x.utc || '').localeCompare(y.utc || ''));
     gs.forEach(g => {
@@ -229,7 +229,7 @@
       if (hw) { h.w++; h.hw++; a.l++; a.al++; } else { a.w++; a.aw++; h.l++; h.hl++; }
       h.res.push(hw ? 'W' : 'L'); a.res.push(hw ? 'L' : 'W');
     });
-    const rows = Object.values(S);
+    const rows = codes.map(c => S[c]);
     rows.forEach(r => { r.gp = r.w + r.l; r.pct = r.gp ? r.w / r.gp : 0; r.diff = r.pf - r.pa;
       const last = r.res[r.res.length - 1]; let n = 0; for (let i = r.res.length - 1; i >= 0 && r.res[i] === last; i--) n++; r.strk = last ? last + n : '–'; });
     // order: win % (wins in the EuroLeague), ties broken by head-to-head wins then point difference among the tied teams
