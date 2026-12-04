@@ -360,3 +360,29 @@ h1 em{font-style:normal;color:var(--org)}
 .h2h-sel{flex-direction:row;align-items:center;gap:8px}
 .h2k{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 @media (max-width:600px){.subtabs{display:grid;grid-template-columns:1fr 1fr}.subtabs button{font-size:13.5px;padding:10px 4px}}
+
+/* ===== standings ===== */
+.tabbar .tabs{max-width:820px}
+.st-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:6px 0 12px}
+.st-head .h2{margin:0}
+.st-sub{color:var(--mut);font-size:13px;margin:4px 0 0}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--mut);font:600 13px Inter,sans-serif;padding:7px 14px;border-radius:8px;cursor:pointer}
+.seg button.on{background:var(--org);color:#fff}
+.st-card{padding:0;overflow:hidden}
+.st-tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.st-tbl th{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);text-align:right;padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.st-tbl td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:14px}
+.st-tbl .t{text-align:left}.st-tbl .c{text-align:center}
+.st-tbl td.rk{color:var(--mut);font-weight:600;width:34px;border-left:3px solid transparent}
+.st-tbl tr.po td.rk{border-left-color:#2fbf71}.st-tbl tr.pi td.rk{border-left-color:#e3a537}
+.st-tbl tr.cut td{border-bottom:2px solid var(--line2)}
+.st-tbl .tm{display:flex;align-items:center;gap:9px;font-weight:600}
+.st-tbl .tm img{width:24px;height:24px;object-fit:contain}
+.st-tbl .sp{color:#4cd98a}.st-tbl .sn{color:#ff6b7c}
+.st-tbl .last .tag{margin-right:2px}
+.st-tbl tbody tr:hover td{background:rgba(255,255,255,.03)}
+.st-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:10px 2px 0}
+.st-legend .z{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.st-legend .z.po{background:#2fbf71}.st-legend .z.pi{background:#e3a537}
+@media (max-width:700px){.st-tbl .hide-s{display:none}.st-tbl td,.st-tbl th{padding:9px 5px;font-size:13px}.st-tbl .tm{gap:6px}.st-tbl .tm img{width:20px;height:20px}}

@@ -26,7 +26,7 @@
   // ---------- tabs ----------
   // Each tab switch is a step in the browser history, so Back / Forward move between tabs.
   // Every tab remembers its scroll position for when you come back to it.
-  const TABS = ['schedule', 'matchup', 'log', 'injuries'];
+  const TABS = ['schedule', 'standings', 'matchup', 'log', 'injuries'];
   const tabScroll = {};
   let curTab = 'schedule';
   try { history.scrollRestoration = 'manual'; } catch (e) {}
@@ -215,6 +215,63 @@
       ${strip}<div class="tablewrap" style="border:0;background:none"><table class="pm"><thead><tr><th class="t">Player</th>${STATS4.map(s => `<th>${s[1]}</th>`).join('')}</tr></thead>
       <tbody>${body || `<tr><td colspan="5" class="empty">No games played yet.</td></tr>`}</tbody></table></div>`;
   }
+
+  // ---------- STANDINGS (worked out from the results) ----------
+  const stState = { conf: 'E' };
+  function standings(codes) {
+    const S = {};
+    codes.forEach(c => S[c] = { c, w: 0, l: 0, pf: 0, pa: 0, hw: 0, hl: 0, aw: 0, al: 0, res: [] });
+    const gs = D.games.filter(g => g.played && (g.phase || 'RS') === 'RS' && S[g.home] && S[g.away] && !/championship/i.test(g.note || ''))
+      .sort((x, y) => (x.utc || '').localeCompare(y.utc || ''));
+    gs.forEach(g => {
+      const h = S[g.home], a = S[g.away], hw = g.hs > g.as;
+      h.pf += g.hs; h.pa += g.as; a.pf += g.as; a.pa += g.hs;
+      if (hw) { h.w++; h.hw++; a.l++; a.al++; } else { a.w++; a.aw++; h.l++; h.hl++; }
+      h.res.push(hw ? 'W' : 'L'); a.res.push(hw ? 'L' : 'W');
+    });
+    const rows = Object.values(S);
+    rows.forEach(r => { r.gp = r.w + r.l; r.pct = r.gp ? r.w / r.gp : 0; r.diff = r.pf - r.pa;
+      const last = r.res[r.res.length - 1]; let n = 0; for (let i = r.res.length - 1; i >= 0 && r.res[i] === last; i--) n++; r.strk = last ? last + n : '–'; });
+    // order: win % (wins in the EuroLeague), ties broken by head-to-head wins then point difference among the tied teams
+    const key = r => r.w;
+    rows.sort((x, y) => key(y) - key(x));
+    const out = [];
+    for (let i = 0; i < rows.length;) {
+      let j = i; while (j < rows.length && key(rows[j]) === key(rows[i])) j++;
+      const grp = rows.slice(i, j);
+      if (grp.length > 1) {
+        const set = new Set(grp.map(r => r.c)), hh = {};
+        grp.forEach(r => hh[r.c] = { w: 0, d: 0 });
+        gs.forEach(g => { if (set.has(g.home) && set.has(g.away)) { const hw = g.hs > g.as;
+          hh[hw ? g.home : g.away].w++; hh[g.home].d += g.hs - g.as; hh[g.away].d += g.as - g.hs; } });
+        grp.sort((x, y) => hh[y.c].w - hh[x.c].w || hh[y.c].d - hh[x.c].d || y.diff - x.diff || y.pf - x.pf);
+      }
+      out.push(...grp); i = j;
+    }
+    return out;
+  }
+  function renderStandings() {
+    const all = Object.keys(D.teams), EAST = [];
+    const conf = stState.conf, codes = conf === 'L' || !EAST.length ? all : all.filter(c => (conf === 'E') === EAST.includes(c));
+    const rows = standings(codes), zones = conf !== 'L';
+    const lead = rows[0] || { w: 0, l: 0 };
+    const pct = v => v.toFixed(3).replace(/^0/, '');
+    const tags = r => r.res.slice(-5).map(x => `<span class="tag ${x === 'W' ? 'w' : 'l'}">${x}</span>`).join('');
+    const nba = false;
+    $('#stTable').innerHTML = `<thead><tr><th class="c">#</th><th class="t">Team</th>${nba ? '' : '<th class="hide-s">GP</th>'}<th>W</th><th>L</th><th class="hide-s">${nba ? 'Pct' : 'Win %'}</th>${nba ? '<th>GB</th>' : ''}
+      <th class="hide-s">${nba ? 'PPG' : 'PF'}</th><th class="hide-s">${nba ? 'OPPG' : 'PA'}</th><th>${nba ? 'Diff' : '+/-'}</th><th class="hide-s">Home</th><th class="hide-s">Away</th><th class="t hide-s">Last ${5}</th><th>Strk</th></tr></thead><tbody>` +
+      rows.map((r, i) => { const gb = ((lead.w - r.w) + (r.l - lead.l)) / 2, z = !zones ? '' : i < 6 ? 'po' : i < 10 ? 'pi' : '';
+        const per = v => nba ? (r.gp ? (v / r.gp).toFixed(1) : '–') : v, df = nba ? (r.gp ? (r.diff / r.gp) : 0) : r.diff;
+        return `<tr class="${z}${zones && (i === 5 || i === 9) ? ' cut' : ''}"><td class="c rk">${i + 1}</td><td class="t tm">${crest(r.c)}<span class="nm">${esc(short(r.c))}</span></td>${nba ? '' : `<td class="hide-s">${r.gp}</td>`}
+          <td><b>${r.w}</b></td><td>${r.l}</td><td class="hide-s">${pct(r.pct)}</td>${nba ? `<td>${gb ? gb.toFixed(1) : '–'}</td>` : ''}
+          <td class="hide-s">${per(r.pf)}</td><td class="hide-s">${per(r.pa)}</td><td class="${df > 0 ? 'sp' : df < 0 ? 'sn' : ''}">${df > 0 ? '+' : ''}${nba ? df.toFixed(1) : df}</td>
+          <td class="hide-s">${r.hw}-${r.hl}</td><td class="hide-s">${r.aw}-${r.al}</td><td class="t hide-s last">${tags(r)}</td><td class="${r.strk[0] === 'W' ? 'sp' : r.strk[0] === 'L' ? 'sn' : ''}">${r.strk}</td></tr>`; }).join('') + '</tbody>';
+    const played = D.games.filter(g => g.played && (g.phase || 'RS') === 'RS').length;
+    $('#stSub').textContent = `Regular season · after Round ${D.lastRound}`;
+    document.querySelector('.st-legend').style.display = zones ? '' : 'none';
+  }
+  { const sc = $('#stConf'); if (sc) sc.onclick = e => { const b = e.target.closest('button'); if (!b) return; stState.conf = b.dataset.c;
+      sc.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderStandings(); }; }
 
   // ---------- MATCHUP SUB-PAGES ----------
   const SUBS = ['cmp', 'h2h', 'props', 'lineups'];
@@ -553,7 +610,7 @@
     return fetch('data/injuries.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(inj => {
       INJ = inj;
       if (INJ) Object.values(INJ.teams).flat().forEach(e => { if (e.pid) INJP[e.pid] = e; });
-      initSchedule(); initMatchup(); initLog(); initInjuries(); initInjRun();
+      initSchedule(); initMatchup(); renderStandings(); initLog(); initInjuries(); initInjRun();
     const h = location.hash.replace('#', '').split('?')[0];
     showTab(TABS.includes(h) ? h : 'schedule', true);
       try { history.replaceState({ tab: curTab }, '', '#' + curTab); } catch (e) {}
