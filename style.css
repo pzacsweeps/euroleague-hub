@@ -386,3 +386,16 @@ h1 em{font-style:normal;color:var(--org)}
 .st-legend .z{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .st-legend .z.po{background:#2fbf71}.st-legend .z.pi{background:#e3a537}
 @media (max-width:700px){.st-tbl .hide-s{display:none}.st-tbl td,.st-tbl th{padding:9px 5px;font-size:13px}.st-tbl .tm{gap:6px}.st-tbl .tm img{width:20px;height:20px}}
+
+/* ===== depth chart ===== */
+.dc-two{margin-bottom:14px;grid-template-columns:1fr!important}
+table.dc{width:100%;border-collapse:collapse;font-size:13px}
+table.dc th{font:600 11px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);padding:8px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.dc tbody th{color:var(--txt);font-size:12px;width:40px}
+table.dc td{padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top;min-width:120px}
+table.dc td .pn{font-weight:600;cursor:pointer}
+table.dc td .pn:hover{color:var(--org)}
+table.dc td i{display:block;font-style:normal;color:var(--mut);font-size:11.5px;margin-top:2px}
+table.dc td.dc-e{color:var(--dim)}
+table.dc tbody tr td:nth-child(2){background:rgba(255,255,255,.025)}
+table.dc .st-pill{margin-left:4px}

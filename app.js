@@ -195,8 +195,45 @@
 
     $('#mPlayersHome').innerHTML = playersVs(h, a);
     $('#mPlayersAway').innerHTML = playersVs(a, h);
+    $('#mDepthHome').innerHTML = depthChart(h);
+    $('#mDepthAway').innerHTML = depthChart(a);
+    document.querySelectorAll('.dc .pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
     document.querySelectorAll('.pm .pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
     renderH2H();
+  }
+
+  // ---------- DEPTH CHART (ESPN style, built from the box scores) ----------
+  // Starters = the five who started most of the team's last 5 games (players listed Out are skipped).
+  // Slots: guards split PG/SG by assists, forwards SF/PF by rebounds, centres at C. Bench players sit in the
+  // slot that fits them best, ordered by minutes. Only players seen in the last 10 games (or on the injury list).
+  const DC_SLOTS = ['PG', 'SG', 'SF', 'PF', 'C'];
+  const posScore = p => p.pos === 'G' ? 2 - Math.min(1, (p.ast || 0) / 6) : p.pos === 'F' ? 3 + Math.min(1, (p.reb || 0) / 8) : 5;
+    function depthChart(team) {
+    const F = Object.fromEntries(D.logFields.map((f, i) => [f, i]));
+    const rows = D.log.filter(r => r[F.team] === team);
+    const games = [...new Set(rows.map(r => r[F.game] + '|' + r[F.utc]))].sort((x, y) => x.split('|')[1].localeCompare(y.split('|')[1])).map(x => x.split('|')[0]);
+    const last10 = new Set(games.slice(-10).map(String)), last5 = new Set(games.slice(-5).map(String));
+    const seen = {}, starts = {};
+    rows.forEach(r => { const g = String(r[F.game]); if (last10.has(g) && r[F.min] > 0) seen[r[F.id]] = 1; if (last5.has(g) && r[F.start]) starts[r[F.id]] = (starts[r[F.id]] || 0) + 1; });
+    const out = id => INJP[id] && INJP[id].status === 'Out';
+    const ps = D.players.filter(p => p.team === team && p.gp > 0 && (seen[p.id] || (INJP[p.id] && INJP[p.id].status !== 'Ready')));
+    const five = ps.filter(p => !out(p.id)).sort((x, y) => (starts[y.id] || 0) - (starts[x.id] || 0) || y.min - x.min).slice(0, 5)
+      .sort((x, y) => posScore(x) - posScore(y));
+    const grid = DC_SLOTS.map(() => []);
+    five.forEach((p, i) => grid[i].push(p));
+    // bench, most minutes first: the closest-fitting slot, nudged towards slots that are still short (keeps the chart balanced)
+    ps.filter(p => !five.includes(p)).sort((x, y) => y.min - x.min).forEach(p => {
+      const ideal = posScore(p) - 1; let best = 0, bc = 1e9;
+      grid.forEach((g, i) => { const c = Math.abs(ideal - i) + 0.8 * g.length; if (c < bc) { bc = c; best = i; } });
+      grid[best].push(p); });
+    const depth = Math.max(3, ...grid.map(g => g.length));
+    const cell = p => { if (!p) return '<td class="dc-e">–</td>'; const ij = INJP[p.id];
+      const pill = ij && ij.status !== 'Ready' ? ` <span class="st-pill st-${esc(ij.status)}" title="${esc(ij.reason || '')}">${esc(ij.status === 'Day-To-Day' ? 'DTD' : ij.status)}</span>` : '';
+      return `<td><span class="pn" data-id="${esc(p.id)}">${esc(p.name)}</span>${pill}<i>${n1(p.min)} min</i></td>`; };
+    const hdr = ['Starter', '2nd', '3rd', '4th', '5th'].slice(0, depth);
+    return `<h2 class="h2">${crest(team)}${esc(short(team))} depth chart <small>minutes per game</small></h2>
+      <div class="tablewrap" style="border:0;background:none"><table class="dc"><thead><tr><th class="t">Pos</th>${hdr.map(h => `<th class="t">${h}</th>`).join('')}</tr></thead>
+      <tbody>${grid.map((g, i) => `<tr><th class="t">${DC_SLOTS[i]}</th>${hdr.map((_, k) => cell(g[k])).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
   function playersVs(team, opp) {
