@@ -399,3 +399,6 @@ table.dc td i{display:block;font-style:normal;color:var(--mut);font-size:11.5px;
 table.dc td.dc-e{color:var(--dim)}
 table.dc tbody tr td:nth-child(2){background:rgba(255,255,255,.025)}
 table.dc .st-pill{margin-left:4px}
+
+table.dc tbody th{width:70px}
+table.dc td.dc-st div+div{margin-top:8px}
