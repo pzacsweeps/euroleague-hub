@@ -1,19 +1,19 @@
 {
  "injuries": {
-  "morning": "2026-12-03",
+  "morning": "2026-12-04",
   "pregame": "2026-12-03",
   "pregameAt": "2026-12-03T17:01:07Z"
  },
  "lastRun": {
-  "injuries": "2026-12-03T17:01:07Z",
+  "injuries": "2026-12-04T07:30:55Z",
   "stats": "2026-11-26T08:44:20Z"
  },
  "stats": {
   "round": 14
  },
  "today": {
-  "date": "2026-12-03",
-  "firstTip": "2026-12-03T17:30:00Z",
-  "games": 7
+  "date": "2026-12-04",
+  "firstTip": "2026-12-04T17:00:00Z",
+  "games": 3
  }
 }
