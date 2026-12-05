@@ -6,14 +6,14 @@
  },
  "lastRun": {
   "injuries": "2026-12-04T16:30:50Z",
-  "stats": "2026-11-26T08:44:20Z"
+  "stats": "2026-12-05T07:30:57Z"
  },
  "stats": {
-  "round": 14
+  "round": 15
  },
  "today": {
-  "date": "2026-12-04",
-  "firstTip": "2026-12-04T17:00:00Z",
-  "games": 3
+  "date": "2026-12-05",
+  "firstTip": null,
+  "games": 0
  }
 }
