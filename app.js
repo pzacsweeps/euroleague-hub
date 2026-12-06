@@ -15,7 +15,9 @@
   const rec = c => T[c] ? `${T[c].w}-${T[c].l}` : '';
   const fmtDay = d => d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
   const fmtTime = d => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  const rankCls = r => !r ? '' : r <= 6 ? 'soft' : r >= 15 ? 'tough' : '';
+  // five shades by where the opponent ranks: much softer / softer / neutral / tougher / much tougher
+  const rankCls = r => { if (!r) return ''; const f = r / Object.keys(D.teams).length;
+    return f <= 0.15 ? 'vsoft' : f <= 0.33 ? 'soft' : f <= 0.67 ? '' : f <= 0.85 ? 'tough' : 'vtough'; };
   const n1 = v => v == null ? '–' : (+v).toFixed(1);
 
   function nextRound() {
@@ -193,12 +195,9 @@
     $('#mDvp').innerHTML = dvpTable(a, short(h)) + dvpTable(h, short(a));
     $('#mDvp2').innerHTML = $('#mDvp').innerHTML;   // same tables on the Lineups page
 
-    $('#mPlayersHome').innerHTML = playersVs(h, a);
-    $('#mPlayersAway').innerHTML = playersVs(a, h);
     $('#mDepthHome').innerHTML = depthChart(h);
     $('#mDepthAway').innerHTML = depthChart(a);
     document.querySelectorAll('.dc .pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
-    document.querySelectorAll('.pm .pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
     renderH2H();
   }
 
@@ -491,6 +490,28 @@
   }
 
   // ---------- GAME LOG ----------
+  const PSTATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['fg3m', '3PT made'], ['pra', 'Pts+Reb+Ast'],
+    ['stl', 'Steals'], ['blk', 'Blocks'], ['tov', 'Turnovers'], ['fgm', 'FG made'], ['fga', 'FG attempted'],
+    ['fg2m', '2PT made'], ['fg2a', '2PT attempted'], ['fg3a', '3PT attempted'], ['ftm', 'FT made'], ['fta', 'FT attempted'],
+    ['pf', 'Fouls'], ['dd', 'Double-double'], ['td', 'Triple-double']];
+  const STATLAB = Object.fromEntries(PSTATS.map(([k, l]) => [k, l.toLowerCase()]));
+  const YESNO = { dd: 1, td: 1 };
+  const sval = (r, k) => k === 'pra' ? r.pts + r.reb + r.ast : (r[k] || 0);
+  // columns lit up in the log for each stat
+  const LIT = { pra: ['pts', 'reb', 'ast'], dd: ['pts', 'reb', 'ast', 'stl', 'blk'], td: ['pts', 'reb', 'ast', 'stl', 'blk'], fg2m: ['fgm'], fg2a: ['fga'] };
+  // a sensible line for a stat: the player's average (in the games shown) rounded to the nearest .5;
+  // with no player picked, the average of regular rotation players (20+ minutes)
+  function suggestLine(k) {
+    if (YESNO[k]) return 0.5;
+    const q = $('#lPlayer').value.trim().toLowerCase(), p = q && D.players.find(x => x.name.toLowerCase() === q);
+    let rows = p ? L.filter(r => r.id === p.id) : L.filter(r => r.min >= 20);
+    const last = +$('#lLast').value;
+    if (p && last) rows = rows.slice().sort((a, b) => b.round - a.round).slice(0, last);
+    if (!rows.length) return parseFloat($('#pLine').value) || 0.5;
+    const avg = rows.reduce((s, r) => s + sval(r, k), 0) / rows.length;
+    return Math.max(0.5, Math.round(avg - 0.5) + 0.5);
+  }
+  const setLine = () => { $('#pLine').value = suggestLine($('#pStat').value); };
   function initLog() {
     const codes = Object.keys(T).sort((a, b) => short(a).localeCompare(short(b)));
     $('#lTeam').innerHTML = '<option value="">All teams</option>' + codes.map(c => `<option value="${c}">${esc(short(c))}</option>`).join('');
@@ -498,9 +519,10 @@
     $('#lTeam').onchange = () => { $('#lPlayer').value = ''; fillPlayerList(); renderLog(); };
     $('#lPos').onchange = renderLog;
     $('#lLast').onchange = renderLog;
-    $('#lPlayer').oninput = renderLog;
+    $('#lPlayer').oninput = () => { const q = $('#lPlayer').value.trim().toLowerCase(); if (D.players.some(x => x.name.toLowerCase() === q)) setLine(); renderLog(); };
     $('#lReset').onclick = () => { $('#lTeam').value = ''; $('#lPos').value = ''; $('#lPlayer').value = ''; $('#lLast').value = '0'; fillPlayerList(); renderLog(); };
-    $('#pStat').onchange = renderLog; $('#pLine').oninput = renderLog;
+    $('#pStat').innerHTML = PSTATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+    $('#pStat').onchange = () => { setLine(); renderLog(); }; setLine(); $('#pLine').oninput = renderLog;
     $('#pLine').onchange = () => { const v = parseFloat($('#pLine').value); if (!isNaN(v)) $('#pLine').value = toHalf(v); renderLog(); }; $('#pMin').onchange = renderLog;
     $('#pView').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.pView = b.dataset.v;
       $('#pView').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderLog(); };
@@ -514,11 +536,11 @@
   function openLogFor(id) {
     const p = D.players.find(x => x.id === id); if (!p) return;
     $('#lTeam').value = ''; $('#lPos').value = ''; fillPlayerList(); $('#lPlayer').value = p.name;
-    showTab('log'); renderLog();
+    setLine(); showTab('log'); renderLog();
   }
 
   const COLS = [['round', 'Rd'], ['utc', 'Date', 't'], ['name', 'Player', 't'], ['pos', 'Pos'], ['team', 'Team', 't'], ['opp', 'Opp', 't'], ['res', 'Res'],
-    ['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['fgm', 'FGM'], ['fga', 'FGA'], ['fg3m', '3PM'], ['fg3a', '3PA'], ['ftm', 'FTM'], ['fta', 'FTA'], ['stl', 'STL'], ['blk', 'BLK'], ['tov', 'TOV'], ['pir', 'PIR']];
+    ['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['fgm', 'FGM'], ['fga', 'FGA'], ['fg3m', '3PM'], ['fg3a', '3PA'], ['ftm', 'FTM'], ['fta', 'FTA'], ['stl', 'STL'], ['blk', 'BLK'], ['tov', 'TOV'], ['pf', 'PF'], ['pir', 'PIR']];
 
   function renderLog() {
     const t = $('#lTeam').value, pos = $('#lPos').value, q = $('#lPlayer').value.trim().toLowerCase(), last = +$('#lLast').value;
@@ -548,26 +570,51 @@
          ['FG%', pct('fgm', 'fga')], ['3P%', pct('fg3m', 'fg3a')], ['FT%', pct('ftm', 'fta')],
          ['STL', avg('stl')], ['BLK', avg('blk')], ['TOV', avg('tov')]]
           .map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
-      const val = r => hitKey === 'pra' ? r.pts + r.reb + r.ast : r[hitKey];
+      const val = r => sval(r, hitKey);
       if (!isNaN(line)) {
         const hits = rows.filter(r => val(r) > line).length;
-        $('#pOut').innerHTML = `Over in <b>${hits}/${n}</b> games (${Math.round(hits / n * 100)}%)`;
+        $('#pOut').innerHTML = `${YESNO[hitKey] ? PSTATS.find(s => s[0] === hitKey)[1] + ' in' : 'Over in'} <b>${hits}/${n}</b> games (${Math.round(hits / n * 100)}%)`;
       } else $('#pOut').textContent = '';
     } else {
       $('#logSummary').innerHTML = '';
-      const pv = r => hitKey === 'pra' ? r.pts + r.reb + r.ast : r[hitKey];
+      const pv = r => sval(r, hitKey);
       $('#pOut').innerHTML = isNaN(line) ? '' : `<b>${rows.filter(r => pv(r) > line).length}/${rows.length}</b> lines went over`;
     }
 
-    const shown = rows.slice(0, 600);
+    // single player: every game his team played since he joined, with DNP for the ones he sat out
+    let all = rows;
+    if (single && exact) {
+      const mine = L.filter(r => r.id === exact.id).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''));
+      const moved = [...mine].reverse().find(r => r.team !== exact.team);           // traded: start after his last game for the old team
+      const from = last && rows.length ? rows.reduce((m, r) => (r.utc < m ? r.utc : m), rows[0].utc) : (moved ? moved.utc : '');
+      const have = new Set(mine.map(r => String(r.game)));
+      const dnp = D.games.filter(g => g.played && (g.home === exact.team || g.away === exact.team) && !have.has(String(g.code)) && (g.utc || '') > from)
+        .map(g => { const h = g.home === exact.team, won = h ? g.hs > g.as : g.as > g.hs;
+          return { dnp: true, round: g.round, game: g.code, utc: g.utc, team: exact.team, opp: h ? g.away : g.home, ha: h ? 'H' : 'A', res: won ? 'W' : 'L', id: exact.id, name: exact.name, pos: exact.pos }; });
+      if (dnp.length) {
+        all = rows.concat(dnp);
+        const byDate = k === 'utc' || k === 'round';
+        all.sort((a, b) => byDate ? ((a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : 0) * dir) : (!!a.dnp - !!b.dnp) || ((typeof a[k] === 'string' ? a[k].localeCompare(b[k]) : a[k] - b[k]) * dir) || (b.utc || '').localeCompare(a.utc || ''));
+      }
+    }
+    const shown = all.slice(0, 600);
     const head = `<thead><tr>${COLS.map(([c, lab, cls]) => `<th class="${cls || ''} ${c === k ? 'sorted' : ''}" data-k="${c}">${lab}${c === k ? (dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('')}</tr></thead>`;
     const statCls = (r, c) => {
       if (!hitKey || isNaN(line)) return '';
-      if (hitKey === 'pra' ? !['pts', 'reb', 'ast'].includes(c) : c !== hitKey) return '';
-      const v = hitKey === 'pra' ? r.pts + r.reb + r.ast : r[c];
+      if (!(LIT[hitKey] || [hitKey]).includes(c)) return '';
+      const v = sval(r, hitKey);
       return v > line ? 'hit' : 'miss';
     };
-    const body = shown.map(r => `<tr>` + COLS.map(([c, , cls]) => {
+    const statStart = COLS.findIndex(c => c[0] === 'min');
+    const body = shown.map(r => r.dnp ? `<tr class="dnp">` + COLS.slice(0, statStart).map(([c, , cls]) => {
+      let v = r[c];
+      if (c === 'utc') v = r.utc ? new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+      else if (c === 'name') v = esc(r.name);
+      else if (c === 'pos') v = `<span class="pos ${r.pos}">${r.pos}</span>`;
+      else if (c === 'team') v = crest(r.team) + esc(short(r.team));
+      else if (c === 'opp') v = (r.ha === 'A' ? '@ ' : 'vs ') + esc(short(r.opp));
+      else if (c === 'res') v = `<span class="tag ${r.res.toLowerCase()}">${r.res}</span>`;
+      return `<td class="${cls || ''}">${v}</td>`; }).join('') + `<td class="t dnp-c" colspan="${COLS.length - statStart}">DNP · did not play</td></tr>` : `<tr>` + COLS.map(([c, , cls]) => {
       let v = r[c];
       if (c === 'utc') v = r.utc ? new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
       else if (c === 'name') v = `<span class="pn" data-id="${esc(r.id)}">${esc(r.name)}</span>`;
@@ -585,13 +632,13 @@
       renderLog();
     });
     $('#logTable').querySelectorAll('.pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
-    $('#logCount').textContent = rows.length > shown.length ? `Showing ${shown.length} of ${rows.length} rows. Filter by team or player to narrow it down.` : `${rows.length} rows`;
+    const dnpN = all.length - rows.length;
+    $('#logCount').textContent = (dnpN ? `${dnpN} game${dnpN > 1 ? 's' : ''} missed (DNP) · ` : '') + (rows.length > shown.length ? `Showing ${shown.length} of ${rows.length} rows. Filter by team or player to narrow it down.` : `${rows.length} rows`);
   }
 
-  const STATLAB = { pts: 'points', reb: 'rebounds', ast: 'assists', fg3m: '3PT made', pra: 'pts+reb+ast' };
   function renderRanking(rows, hitKey, line) {
     const minG = +$('#pMin').value;
-    const val = r => hitKey === 'pra' ? r.pts + r.reb + r.ast : r[hitKey];
+    const val = r => sval(r, hitKey);
     const by = {};
     rows.slice().sort((a, b) => a.round - b.round).forEach(r => (by[r.id] ||= []).push(r));
     let list = Object.values(by).filter(g => g.length >= minG).map(g => {
@@ -625,7 +672,8 @@
     $('#logTable').querySelectorAll('.pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
     const strong = isNaN(line) ? 0 : list.filter(p => p.pct >= 70).length;
     $('#pOut').innerHTML = isNaN(line) ? '' : `<b>${strong}</b> of ${list.length} players over in 70%+ of games`;
-    $('#logCount').textContent = `Hit rate ranking: players ordered by how often they went over ${isNaN(line) ? '' : line + ' '}${STATLAB[hitKey]}` +
+    const what = YESNO[hitKey] ? `had a ${STATLAB[hitKey]}` : `went over ${isNaN(line) ? '' : line + ' '}${STATLAB[hitKey]}`;
+    $('#logCount').textContent = `Hit rate ranking: players ordered by how often they ${what}` +
       `${+$('#lLast').value ? ` in his last ${$('#lLast').value} games` : ''} · min ${minG} game${minG > 1 ? 's' : ''}. Tap a name for his game log.`;
   }
 
@@ -634,6 +682,8 @@
     D = data; T = D.teams;
     F = D.logFields;
     L = D.log.map(row => Object.fromEntries(F.map((f, i) => [f, row[i]])));
+    L.forEach(r => { r.fg2m = r.fgm - r.fg3m; r.fg2a = r.fga - r.fg3a; r.pf = r.pf || 0;
+      const tens = ['pts', 'reb', 'ast', 'stl', 'blk'].filter(k => r[k] >= 10).length; r.dd = tens >= 2 ? 1 : 0; r.td = tens >= 3 ? 1 : 0; });
     const yr = (D.season || '').replace(/^E/, '');
     $('#seasonLine').textContent = `${yr}-${String((+yr + 1) % 100).padStart(2, '0')} season · through Round ${D.lastRound}`;
     $('#updated').textContent = D.updated ? 'Updated ' + new Date(D.updated).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
