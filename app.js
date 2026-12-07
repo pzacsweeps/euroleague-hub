@@ -88,7 +88,8 @@
       <div class="tm ${g.played && !aw ? 'lose' : ''}">${crest(g.away)}<span class="nm">${esc(short(g.away))}</span><span class="rec">${rec(g.away)}</span></div>
       <div class="sc ${aw ? 'win' : ''}">${g.played ? g.as : ''}</div>
       <div class="gmeta"><span class="when">${forTeam ? 'R' + g.round + ' · ' : ''}${d ? (forTeam ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' · ' : '') + fmtTime(d) : 'TBC'}</span><span>${tag || esc(g.venue || '')}</span></div>`;
-    c.onclick = () => { setMatchup(g.home, g.away, g.code); showTab('matchup'); };
+    c.onclick = () => { if (g.played) openBox(g.code); else { setMatchup(g.home, g.away, g.code); showTab('matchup'); } };
+    if (g.played) c.title = 'Box score';
     return c;
   }
 
@@ -120,6 +121,45 @@
     });
     if (!gs.length) list.append(el('div', 'empty', 'No games in this round.'));
   }
+
+  // ---------- BOX SCORE (built from the game log rows of that game) ----------
+  function openBox(code) {
+    const g = D.games.find(x => String(x.code) === String(code));
+    if (!g || !g.played) return;
+    const rows = L.filter(r => String(r.game) === String(code));
+    const first = 'home';
+    const d = g.utc ? new Date(g.utc) : null;
+    const pct = (m, a) => a ? (m / a * 100).toFixed(1) + '%' : '–';
+    const side = team => {
+      const ps = rows.filter(r => r.team === team).sort((a, b) => (b.start || 0) - (a.start || 0) || b.min - a.min);
+      const sum = k => ps.reduce((s, r) => s + (r[k] || 0), 0);
+      const won = team === g.home ? g.hs > g.as : g.as > g.hs;
+      const line = r => `<td>${n1(r.min)}</td><td class="b">${r.pts}</td><td>${r.reb}</td><td>${r.ast}</td><td>${r.fgm}-${r.fga}</td><td>${r.fg3m}-${r.fg3a}</td><td>${r.ftm}-${r.fta}</td><td>${r.stl}</td><td>${r.blk}</td><td>${r.tov}</td><td>${r.pf || 0}</td><td class="${r.pir > 0 && !true ? 'up' : r.pir < 0 && !true ? 'dn' : ''}">${!true && r.pir > 0 ? '+' : ''}${r.pir}</td>`;
+      const body = ps.map((r, i) => `${i === 5 && ps[4] && ps[4].start ? '<tr class="bx-sep"><td colspan="13">Bench</td></tr>' : ''}<tr class="${r.start ? 'st' : ''}"><td class="t"><span class="pn" data-id="${esc(r.id)}">${esc(r.name)}</span> <span class="pos ${r.pos}">${r.pos}</span></td>${line(r)}</tr>`).join('');
+      const tot = `<tr class="bx-tot"><td class="t">Team totals</td><td></td><td class="b">${sum('pts')}</td><td>${sum('reb')}</td><td>${sum('ast')}</td><td>${sum('fgm')}-${sum('fga')}<i>${pct(sum('fgm'), sum('fga'))}</i></td><td>${sum('fg3m')}-${sum('fg3a')}<i>${pct(sum('fg3m'), sum('fg3a'))}</i></td><td>${sum('ftm')}-${sum('fta')}<i>${pct(sum('ftm'), sum('fta'))}</i></td><td>${sum('stl')}</td><td>${sum('blk')}</td><td>${sum('tov')}</td><td>${sum('pf')}</td><td></td></tr>`;
+      return `<div class="bx-team"><h3>${crest(team)}${esc(T[team] ? T[team].name : team)} <span class="bx-res ${won ? 'w' : 'l'}">${won ? 'W' : 'L'}</span></h3>
+        <div class="tablewrap"><table class="bx-tbl"><thead><tr><th class="t">Player</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>FG</th><th>3PT</th><th>FT</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>PIR</th></tr></thead><tbody>${body}${tot}</tbody></table></div></div>`;
+    };
+    const [a, b] = first === 'away' ? [g.away, g.home] : [g.home, g.away];
+    const sc = t => t === g.home ? g.hs : g.as;
+    let box = $('#boxModal');
+    if (!box) { box = el('div', 'bx-back'); box.id = 'boxModal'; document.body.append(box);
+      box.onclick = e => { if (e.target === box || e.target.closest('.bx-x')) closeBox(); };
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBox(); }); }
+    box.innerHTML = `<div class="bx" role="dialog" aria-label="Box score"><button class="bx-x" aria-label="Close">✕</button>
+      <div class="bx-head">
+        <div class="bx-side">${crest(a)}<b>${esc(short(a))}</b></div>
+        <div class="bx-score"><span class="${sc(a) > sc(b) ? 'win' : ''}">${sc(a)}</span><em>Final</em><span class="${sc(b) > sc(a) ? 'win' : ''}">${sc(b)}</span></div>
+        <div class="bx-side r"><b>${esc(short(b))}</b>${crest(b)}</div>
+      </div>
+      <p class="bx-meta">${d ? d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : ''}${` · Round ${g.round}`}${g.venue ? ' · ' + esc(g.venue) : ''}</p>
+      ${rows.length ? side(a) + side(b) : '<div class="empty">No box score stored for this game.</div>'}
+      <div class="bx-foot"><button class="btn" id="bxMatch">Open this matchup</button></div></div>`;
+    box.querySelectorAll('.pn').forEach(n => n.onclick = () => { closeBox(); openLogFor(n.dataset.id); });
+    $('#bxMatch').onclick = () => { closeBox(); setMatchup(g.home, g.away, g.code); showTab('matchup'); };
+    box.classList.add('on'); document.body.classList.add('bx-open');
+  }
+  function closeBox() { const b = $('#boxModal'); if (b) b.classList.remove('on'); document.body.classList.remove('bx-open'); }
 
   // ---------- MATCHUP ----------
   function initMatchup() {
@@ -202,30 +242,39 @@
   }
 
   // ---------- DEPTH CHART ----------
-  // Rows use the EuroLeague's own positions (Guard / Forward / Center): no source gives PG/SG/SF/PF for EuroLeague
-  // players, so the chart doesn't guess them. Starters = healthy players with the highest start rate (starts per
-  // game played) over the last 10 games, from the box-score start flags; the rest by minutes per game.
+  // Starting five = the five who started the team's most recent game (box-score start flags), so it is a real
+  // lineup, not a guess from minutes. Anyone now listed Out is replaced by the healthy player who started most of
+  // the last 10 games. Bench rows use the EuroLeague's own positions (Guard / Forward / Center), most minutes first.
   const DC_ROWS = [['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']];
   function depthChart(team) {
     const F = Object.fromEntries(D.logFields.map((f, i) => [f, i]));
     const rows = D.log.filter(r => r[F.team] === team);
-    const games = [...new Set(rows.map(r => r[F.game] + '|' + r[F.utc]))].sort((x, y) => x.split('|')[1].localeCompare(y.split('|')[1])).map(x => x.split('|')[0]);
-    const gl10 = new Set(games.slice(-10).map(String)), played = {}, st10 = {};
-    rows.forEach(r => { if (!gl10.has(String(r[F.game]))) return; if (r[F.min] > 0) played[r[F.id]] = (played[r[F.id]] || 0) + 1; if (r[F.start]) st10[r[F.id]] = (st10[r[F.id]] || 0) + 1; });
+    const games = [...new Set(rows.map(r => r[F.utc] + '|' + r[F.game]))].sort().map(x => x.split('|')[1]);
+    const gl10 = new Set(games.slice(-10)), lastG = games[games.length - 1], played = {}, st10 = {}, lastFive = [];
+    rows.forEach(r => { const g = String(r[F.game]);
+      if (g === String(lastG) && r[F.start]) lastFive.push(r[F.id]);
+      if (!gl10.has(g)) return; if (r[F.min] > 0) played[r[F.id]] = (played[r[F.id]] || 0) + 1; if (r[F.start]) st10[r[F.id]] = (st10[r[F.id]] || 0) + 1; });
     const out = id => INJP[id] && INJP[id].status === 'Out';
     const ps = D.players.filter(p => p.team === team && p.gp > 0 && (played[p.id] || (INJP[p.id] && INJP[p.id].status !== 'Ready')));
-    const rate = p => st10[p.id] ? st10[p.id] / Math.max(st10[p.id], played[p.id] || 0) : 0;
-    const five = ps.filter(p => !out(p.id)).sort((x, y) => rate(y) - rate(x) || (st10[y.id] || 0) - (st10[x.id] || 0) || y.min - x.min).slice(0, 5);
+    const byId = Object.fromEntries(ps.map(p => [p.id, p]));
+    const five = lastFive.filter(id => byId[id] && !out(id)).map(id => byId[id]);
+    const spare = ps.filter(p => !five.includes(p) && !out(p.id)).sort((x, y) => (st10[y.id] || 0) - (st10[x.id] || 0) || y.min - x.min);
+    while (five.length < 5 && spare.length) five.push(spare.shift());
+    const PO = { G: 0, F: 1, C: 2 };
+    five.sort((x, y) => (PO[x.pos] ?? 1) - (PO[y.pos] ?? 1) || y.min - x.min);
     const cell = p => { if (!p) return '<td class="dc-e">–</td>'; const ij = INJP[p.id];
       const pill = ij && ij.status !== 'Ready' ? ` <span class="st-pill st-${esc(ij.status)}" title="${esc(ij.reason || '')}">${esc(ij.status)}</span>` : '';
-      return `<span class="pn" data-id="${esc(p.id)}">${esc(p.name)}</span>${pill}<i>${n1(p.min)} min</i>`; };
-    const lines = DC_ROWS.map(([k]) => ({ st: five.filter(p => p.pos === k).sort((x, y) => y.min - x.min), bn: ps.filter(p => p.pos === k && !five.includes(p)).sort((x, y) => y.min - x.min) }));
-    const depth = Math.min(5, Math.max(3, ...lines.map(l => l.bn.length)));
-    const hdr = ['2nd', '3rd', '4th', '5th', '6th'].slice(0, depth);
-    return `<h2 class="h2">${crest(team)}${esc(short(team))} depth chart <small>minutes per game · starters: start rate, last 10 games</small></h2>
-      <div class="tablewrap" style="border:0;background:none"><table class="dc"><thead><tr><th class="t">Pos</th><th class="t">Starters</th>${hdr.map(h => `<th class="t">${h}</th>`).join('')}</tr></thead>
-      <tbody>${lines.map((l, i) => `<tr><th class="t">${DC_ROWS[i][1]}</th><td class="dc-st">${l.st.length ? l.st.map(p => `<div>${cell(p)}</div>`).join('') : '–'}</td>${hdr.map((_, k) => l.bn[k] ? `<td>${cell(l.bn[k])}</td>` : '<td class="dc-e">–</td>').join('')}</tr>`).join('')}</tbody></table></div>`;
+      return `<td><span class="pn" data-id="${esc(p.id)}">${esc(p.name)}</span> <span class="pos ${p.pos}">${p.pos}</span>${pill}<i>${n1(p.min)} min · ${st10[p.id] || 0} start${st10[p.id] === 1 ? '' : 's'} in last 10</i></td>`; };
+    const bench = DC_ROWS.map(([k]) => ps.filter(p => p.pos === k && !five.includes(p)).sort((x, y) => y.min - x.min));
+    const cols = Math.max(5, ...bench.map(b => b.length));
+    const th = Array.from({ length: cols }, (_, i) => `<th></th>`).join('');
+    return `<h2 class="h2">${crest(team)}${esc(short(team))} depth chart <small>starting five from the last game · bench by minutes per game</small></h2>
+      <div class="tablewrap" style="border:0;background:none"><table class="dc"><thead><tr><th class="t"></th>${th}</tr></thead><tbody>
+      <tr class="dc-five"><th class="t">Starting five</th>${Array.from({ length: cols }, (_, i) => i < 5 ? cell(five[i]) : '<td class="dc-e"></td>').join('')}</tr>
+      ${bench.map((b, i) => `<tr><th class="t">${DC_ROWS[i][1]}</th>${Array.from({ length: cols }, (_, k) => b[k] ? cell(b[k]) : '<td class="dc-e">–</td>').join('')}</tr>`).join('')}
+      </tbody></table></div>`;
   }
+
 
 
   function playersVs(team, opp) {
@@ -521,6 +570,7 @@
     $('#lLast').onchange = renderLog;
     $('#lPlayer').oninput = () => { const q = $('#lPlayer').value.trim().toLowerCase(); if (D.players.some(x => x.name.toLowerCase() === q)) setLine(); renderLog(); };
     $('#lReset').onclick = () => { $('#lTeam').value = ''; $('#lPos').value = ''; $('#lPlayer').value = ''; $('#lLast').value = '0'; fillPlayerList(); renderLog(); };
+    $('#logTable').addEventListener('click', e => { const a = e.target.closest('.bxl'); if (a) { e.stopPropagation(); e.preventDefault(); openBox(a.dataset.g); } }, true);
     $('#pStat').innerHTML = PSTATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
     $('#pStat').onchange = () => { setLine(); renderLog(); }; setLine(); $('#pLine').oninput = renderLog;
     $('#pLine').onchange = () => { const v = parseFloat($('#pLine').value); if (!isNaN(v)) $('#pLine').value = toHalf(v); renderLog(); }; $('#pMin').onchange = renderLog;
@@ -608,19 +658,19 @@
     const statStart = COLS.findIndex(c => c[0] === 'min');
     const body = shown.map(r => r.dnp ? `<tr class="dnp">` + COLS.slice(0, statStart).map(([c, , cls]) => {
       let v = r[c];
-      if (c === 'utc') v = r.utc ? new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+      if (c === 'utc') v = r.utc ? `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</a>` : '';
       else if (c === 'name') v = esc(r.name);
       else if (c === 'pos') v = `<span class="pos ${r.pos}">${r.pos}</span>`;
       else if (c === 'team') v = crest(r.team) + esc(short(r.team));
-      else if (c === 'opp') v = (r.ha === 'A' ? '@ ' : 'vs ') + esc(short(r.opp));
+      else if (c === 'opp') v = `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${(r.ha === 'A' ? '@ ' : 'vs ') + esc(short(r.opp))}</a>`;
       else if (c === 'res') v = `<span class="tag ${r.res.toLowerCase()}">${r.res}</span>`;
       return `<td class="${cls || ''}">${v}</td>`; }).join('') + `<td class="t dnp-c" colspan="${COLS.length - statStart}">DNP · did not play</td></tr>` : `<tr>` + COLS.map(([c, , cls]) => {
       let v = r[c];
-      if (c === 'utc') v = r.utc ? new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+      if (c === 'utc') v = r.utc ? `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</a>` : '';
       else if (c === 'name') v = `<span class="pn" data-id="${esc(r.id)}">${esc(r.name)}</span>`;
       else if (c === 'pos') v = `<span class="pos ${r.pos}">${r.pos}</span>`;
       else if (c === 'team') v = crest(r.team) + esc(short(r.team));
-      else if (c === 'opp') v = (r.ha === 'A' ? '@ ' : 'vs ') + esc(short(r.opp));
+      else if (c === 'opp') v = `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${(r.ha === 'A' ? '@ ' : 'vs ') + esc(short(r.opp))}</a>`;
       else if (c === 'res') v = `<span class="tag ${r.res.toLowerCase()}">${r.res}</span>`;
       else if (c === 'min') v = (+v).toFixed(1);
       return `<td class="${cls || ''} ${statCls(r, c)}">${v}</td>`;
