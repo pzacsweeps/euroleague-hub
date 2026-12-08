@@ -83,6 +83,20 @@ def name_fmt(raw):
     return clean_name(raw)
 
 
+def quarters(h, a):
+    """points per quarter (+ extra periods) for home and away, or None if the feed has no partials"""
+    def one(t):
+        p = t.get("partials") or {}
+        q = [p.get(f"partials{i}") for i in range(1, 5)]
+        if any(x is None for x in q):
+            return None
+        ex = p.get("extraPeriods") or {}
+        ex = [v for k, v in sorted(ex.items(), key=lambda kv: int(kv[0]) if str(kv[0]).isdigit() else 0)] if isinstance(ex, dict) else list(ex)
+        return [int(x) for x in q] + [int(x) for x in ex if x is not None]
+    qh, qa = one(h), one(a)
+    return {"home": qh, "away": qa} if qh and qa else None
+
+
 def compact_side(side):
     players = []
     for p in side.get("players", []):
@@ -138,6 +152,7 @@ def fetch():
             "hs": h.get("score"), "as": a.get("score"),
             "played": bool(g.get("played")),
             "venue": (g.get("venue") or {}).get("name"),
+            "q": quarters(h, a),
         })
 
     # (re)fetch boxes not stored yet, or stored before a field was added to the player rows
