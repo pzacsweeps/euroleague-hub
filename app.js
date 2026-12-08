@@ -122,6 +122,9 @@
     if (!gs.length) list.append(el('div', 'empty', 'No games in this round.'));
   }
 
+  // usual three-letter abbreviations (the league's own club codes are mostly internal ones: IST, ULK, PAM...)
+  const ABR = { HTA: 'HAP', MUN: 'BAY', DUB: 'DUB', MAD: 'RMB', RED: 'CZV', ZAL: 'ZAL', PAN: 'PAO', PRS: 'PRS', BAS: 'BKN', OLY: 'OLY',
+    BAR: 'BAR', IST: 'EFS', ASV: 'ASV', TEL: 'MTA', BES: 'BJK', PAM: 'VAL', ULK: 'FEN', VIR: 'VIR', PAR: 'PAR', MIL: 'MIL' };
   // ---------- BOX SCORE (built from the game log rows of that game) ----------
   function openBox(code) {
     const g = D.games.find(x => String(x.code) === String(code));
@@ -152,7 +155,7 @@
     const q = g.q && g.q.home && g.q.away ? g.q : null;
     const lab = n => n < 4 ? String(n + 1) : (n === 4 ? 'OT' : 'OT' + (n - 3));
     const lineScore = q ? `<table class="bx-ls"><thead><tr><th></th>${q[first === 'away' ? 'away' : 'home'].map((_, i) => `<th>${lab(i)}</th>`).join('')}<th>T</th></tr></thead><tbody>
-      ${[a, b].map(t => { const s = q[t === g.home ? 'home' : 'away']; return `<tr><td class="t">${esc(t)}</td>${s.map(x => `<td>${x}</td>`).join('')}<td class="b">${sc(t)}</td></tr>`; }).join('')}</tbody></table>` : '<em>Final</em>';
+      ${[a, b].map(t => { const s = q[t === g.home ? 'home' : 'away']; return `<tr><td class="t">${esc(ABR[t] || t)}</td>${s.map(x => `<td>${x}</td>`).join('')}<td class="b">${sc(t)}</td></tr>`; }).join('')}</tbody></table>` : '<em>Final</em>';
     let box = $('#boxModal');
     if (!box) { box = el('div', 'bx-back'); box.id = 'boxModal'; document.body.append(box);
       box.onclick = e => { if (e.target === box || e.target.closest('.bx-x')) closeBox(); };

@@ -481,3 +481,10 @@ table.dc tbody th{width:110px}
 @media (max-width:760px){.bx-head2{grid-template-columns:1fr auto auto 1fr!important;gap:8px!important;margin:4px 0 8px!important}
   .bx-head2 .bx-mid{grid-column:1/-1;grid-row:2}.bx-big{font-size:34px}.bx-head2 .bx-side small{font-size:11px}.bx-big .tri{display:none}}
 @media (max-width:640px){.bx{padding-top:48px}}
+
+/* line score a touch smaller, with more air next to the big scores */
+.bx-head2{gap:36px!important}
+.bx-ls{font-size:12.5px!important}
+.bx-ls th{padding:1px 6px!important;font-size:11.5px!important}
+.bx-ls td{padding:2px 6px!important;font-size:12.5px!important}
+.bx-final{font-size:11px!important}
