@@ -142,15 +142,28 @@
     };
     const [a, b] = first === 'away' ? [g.away, g.home] : [g.home, g.away];
     const sc = t => t === g.home ? g.hs : g.as;
+    // record (overall, and at this venue) and standings place after this game
+    const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+    const recOf = t => { const codes = Object.keys(D.teams);
+      const rows = standings(codes, g.utc), i = rows.findIndex(r => r.c === t), r = rows[i];
+      if (!r) return '';
+      const home = t === g.home;
+      return `${r.w}-${r.l}, ${home ? r.hw + '-' + r.hl + ' Home' : r.aw + '-' + r.al + ' Away'}<br>${ord(i + 1)} in ${'EuroLeague'}`; };
+    const q = g.q && g.q.home && g.q.away ? g.q : null;
+    const lab = n => n < 4 ? String(n + 1) : (n === 4 ? 'OT' : 'OT' + (n - 3));
+    const lineScore = q ? `<table class="bx-ls"><thead><tr><th></th>${q[first === 'away' ? 'away' : 'home'].map((_, i) => `<th>${lab(i)}</th>`).join('')}<th>T</th></tr></thead><tbody>
+      ${[a, b].map(t => { const s = q[t === g.home ? 'home' : 'away']; return `<tr><td class="t">${esc(t)}</td>${s.map(x => `<td>${x}</td>`).join('')}<td class="b">${sc(t)}</td></tr>`; }).join('')}</tbody></table>` : '<em>Final</em>';
     let box = $('#boxModal');
     if (!box) { box = el('div', 'bx-back'); box.id = 'boxModal'; document.body.append(box);
       box.onclick = e => { if (e.target === box || e.target.closest('.bx-x')) closeBox(); };
       document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBox(); }); }
     box.innerHTML = `<div class="bx" role="dialog" aria-label="Box score"><button class="bx-x" aria-label="Close">✕</button>
-      <div class="bx-head">
-        <div class="bx-side">${crest(a)}<b>${esc(short(a))}</b></div>
-        <div class="bx-score"><span class="${sc(a) > sc(b) ? 'win' : ''}">${sc(a)}</span><em>Final</em><span class="${sc(b) > sc(a) ? 'win' : ''}">${sc(b)}</span></div>
-        <div class="bx-side r"><b>${esc(short(b))}</b>${crest(b)}</div>
+      <div class="bx-head bx-head2">
+        <div class="bx-side">${crest(a)}<div><b>${esc(short(a))}</b><small>${recOf(a)}</small></div></div>
+        <div class="bx-big ${sc(a) > sc(b) ? 'win' : ''}">${sc(a) > sc(b) ? '<i class="tri l"></i>' : ''}${sc(a)}</div>
+        <div class="bx-mid"><span class="bx-final">Final</span>${lineScore}</div>
+        <div class="bx-big ${sc(b) > sc(a) ? 'win' : ''}">${sc(b)}${sc(b) > sc(a) ? '<i class="tri r"></i>' : ''}</div>
+        <div class="bx-side r"><div><b>${esc(short(b))}</b><small>${recOf(b)}</small></div>${crest(b)}</div>
       </div>
       <p class="bx-meta">${d ? d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : ''}${` · Round ${g.round}`}${g.venue ? ' · ' + esc(g.venue) : ''}</p>
       ${rows.length ? side(a) + side(b) : '<div class="empty">No box score stored for this game.</div>'}
@@ -296,10 +309,10 @@
 
   // ---------- STANDINGS (worked out from the results) ----------
   const stState = { conf: 'E' };
-  function standings(codes) {
+  function standings(codes, upto) {
     const S = {};
     Object.keys(D.teams).forEach(c => S[c] = { c, w: 0, l: 0, pf: 0, pa: 0, hw: 0, hl: 0, aw: 0, al: 0, res: [] });
-    const gs = D.games.filter(g => g.played && (g.phase || 'RS') === 'RS' && S[g.home] && S[g.away] && !/championship/i.test(g.note || ''))
+    const gs = D.games.filter(g => g.played && (g.phase || 'RS') === 'RS' && S[g.home] && S[g.away] && !/championship/i.test(g.note || '') && (!upto || (g.utc || '') <= upto))
       .sort((x, y) => (x.utc || '').localeCompare(y.utc || ''));
     gs.forEach(g => {
       const h = S[g.home], a = S[g.away], hw = g.hs > g.as;
