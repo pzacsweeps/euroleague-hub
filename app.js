@@ -441,7 +441,7 @@
     // simple projection: average of each side's scoring and the other side's points allowed, +2 home edge
     const hp = (h.ppg + a.oppg) / 2 + 1, ap = (a.ppg + h.oppg) / 2 - 1;
     const spread = half(-(hp - ap));
-    $('#gpSpread').value = spread === 0 ? -0.5 : spread;
+    $('#gpSpread').value = spread === 0 ? -0.5 : halfLine(spread);
     $('#gpTotal').value = toHalf(hp + ap);
     $('#gpProjTxt').textContent = `Hub projection: ${short(state.mHome)} ${hp.toFixed(1)} · ${short(state.mAway)} ${ap.toFixed(1)} (season scoring vs points allowed, 2 pt home edge). Overwrite with your bookie's lines.`;
   }
@@ -576,7 +576,7 @@
     const avg = rows.reduce((s, r) => s + sval(r, k), 0) / rows.length;
     return Math.max(0.5, Math.round(avg - 0.5) + 0.5);
   }
-  const setLine = () => { $('#pLine').value = suggestLine($('#pStat').value); };
+  const setLine = () => { $('#pLine').value = suggestLine($('#pStat').value); if ($('#pLine')._jumps) $('#pLine')._jumps(); };
   function initLog() {
     const codes = Object.keys(T).sort((a, b) => short(a).localeCompare(short(b)));
     $('#lTeam').innerHTML = '<option value="">All teams</option>' + codes.map(c => `<option value="${c}">${esc(short(c))}</option>`).join('');
@@ -742,6 +742,47 @@
     $('#logCount').textContent = `Hit rate ranking: players ordered by how often they ${what}` +
       `${+$('#lLast').value ? ` in his last ${$('#lLast').value} games` : ''} · min ${minG} game${minG > 1 ? 's' : ''}. Tap a name for his game log.`;
   }
+
+  /* ---------- line steppers ----------
+     Big − / + buttons either side of every line (1 per tap; hold to keep going, faster the longer you hold),
+     quick jumps underneath (e.g. −10 −5 +5 +10), keyboard arrows and the mouse wheel. Every line ends in .5. */
+  const halfLine = v => { v = parseFloat(v); return isNaN(v) ? v : Math.floor(v) + 0.5; };
+  function stepper(id, jumps, min) {
+    const inp = document.getElementById(id);
+    if (!inp || inp.dataset.stp) return;
+    inp.dataset.stp = '1'; inp.type = 'text'; inp.setAttribute('inputmode', 'decimal'); inp.autocomplete = 'off';
+    const live = () => document.getElementById(id) || inp;          // the page may redraw the input while a button is held
+    const box = document.createElement('div'); box.className = 'stp-box';
+    const wrap = document.createElement('div'); wrap.className = 'stp';
+    inp.parentNode.insertBefore(box, inp); box.append(wrap);
+    const btn = (t, d) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'stp-b'; b.textContent = t; b.dataset.d = d; b.setAttribute('aria-label', d > 0 ? 'Raise line' : 'Lower line'); return b; };
+    const minus = btn('−', -1), plus = btn('+', 1);
+    wrap.append(minus, inp, plus);
+    const jw = document.createElement('div'); jw.className = 'stp-j'; box.append(jw);
+    const cur = () => { const v = parseFloat(live().value); return isNaN(v) ? (min != null ? min : 0.5) : v; };
+    const set = v => { if (min != null && v < min) v = min; const el = live(); el.value = halfLine(v);
+      el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+    const draw = () => { const js = jumps ? jumps() : []; jw.hidden = !js.length;
+      jw.innerHTML = js.slice().reverse().map(j => `<button type="button" data-d="${-j}">−${j}</button>`).join('') + js.map(j => `<button type="button" data-d="${j}">+${j}</button>`).join(''); };
+    draw(); inp._jumps = draw;
+    jw.addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(cur() + Number(b.dataset.d)); });
+    let t = null, n = 0;
+    const stop = () => { clearTimeout(t); t = null; };
+    const go = d => { set(cur() + d); n++; t = setTimeout(() => go(d), n < 3 ? 380 : n < 10 ? 140 : 60); };
+    [minus, plus].forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); stop(); n = 0; go(Number(b.dataset.d)); }));
+    ['pointerup', 'pointercancel', 'blur'].forEach(x => window.addEventListener(x, stop));
+    wrap.addEventListener('pointerleave', stop);
+    inp.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); set(cur() + (e.key === 'ArrowUp' ? 1 : -1)); } });
+    inp.addEventListener('wheel', e => { if (document.activeElement !== inp) return; e.preventDefault(); set(cur() + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+    inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (!isNaN(v) && v !== halfLine(v)) { inp.value = halfLine(v); inp.dispatchEvent(new Event('input', { bubbles: true })); } });
+  }
+
+  // which quick jumps each player stat gets (the − / + buttons always move 1)
+  const JUMPS = { pts: [5], pra: [5, 10], reb: [3], ast: [3], fga: [3], fg2a: [3], fgm: [2], fg2m: [2], fg3a: [2], fta: [2], ftm: [2] };
+  stepper('pLine', () => JUMPS[$('#pStat').value] || [], 0.5);
+  stepper('gpSpread', () => [5, 10]);
+  stepper('gpTotal', () => [5, 10], 0.5);
+  $('#pStat').addEventListener('change', () => $('#pLine')._jumps && $('#pLine')._jumps());
 
   // ---------- boot ----------
   fetch('data/hub.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {
