@@ -197,7 +197,7 @@
     $('#gpTotal').oninput = renderGameProps;
     $('#gpTotal').onchange = () => { const v = parseFloat($('#gpTotal').value); if (!isNaN(v)) $('#gpTotal').value = toHalf(v); renderGameProps(); };
     $('#gpLast').onchange = renderGameProps;
-    $('#gpProj').onclick = () => { setProjection(); renderGameProps(); };
+
     const first = D.games.filter(g => g.round === nr && !g.played).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''))[0]
       || D.games.find(g => g.round === nr);
     if (first) setMatchup(first.home, first.away, first.code);
@@ -590,8 +590,7 @@
     $('#pStat').innerHTML = PSTATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
     $('#pStat').onchange = () => { setLine(); renderLog(); }; setLine(); $('#pLine').oninput = renderLog;
     $('#pLine').onchange = () => { const v = parseFloat($('#pLine').value); if (!isNaN(v)) $('#pLine').value = toHalf(v); renderLog(); }; $('#pMin').onchange = renderLog;
-    $('#pView').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.pView = b.dataset.v;
-      $('#pView').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderLog(); };
+    // no player picked: the hit rate ranking; one player picked: his game log (all games are in the box scores)
     renderLog();
   }
   function fillPlayerList() {
