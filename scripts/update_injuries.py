@@ -31,7 +31,7 @@ OUT = os.path.join(ROOT, "data", "injuries.json")
 # distinctive words in each club's name -> EuroLeague API team code
 TEAM_KEYS = [
     ("anadolu", "IST"), ("efes", "IST"), ("olimpia", "MIL"), ("milan", "MIL"), ("besiktas", "BES"),
-    ("zvezda", "RED"), ("dubai", "DUB"), ("bayern", "MUN"), ("barcelona", "BAR"), ("fenerbahce", "ULK"),
+    ("zvezda", "RED"), ("dubai", "DUB"), ("bayern", "MUN"), ("barcelona", "BAR"), ("barca", "BAR"), ("fenerbahce", "ULK"),
     ("hapoel", "HTA"), ("baskonia", "BAS"), ("asvel", "ASV"), ("maccabi", "TEL"), ("olympiacos", "OLY"),
     ("panathinaikos", "PAN"), ("partizan", "PAR"), ("real madrid", "MAD"), ("valencia", "PAM"),
     ("virtus", "VIR"), ("zalgiris", "ZAL"), ("paris", "PRS"),
