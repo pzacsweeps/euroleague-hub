@@ -524,3 +524,9 @@ table.dc tbody th{width:110px}
 /* prop check bar: solid badge and a clearer frame so it stands out */
 .prop{background:linear-gradient(90deg,color-mix(in srgb,var(--org) 24%,transparent),color-mix(in srgb,var(--org) 8%,transparent));border:2px solid var(--org);box-shadow:0 6px 24px color-mix(in srgb,var(--org) 20%,transparent)}
 .prop-t{background:var(--org);color:#fff;padding:7px 12px;border-radius:7px;font-size:16px;letter-spacing:.08em;box-shadow:0 2px 10px color-mix(in srgb,var(--org) 45%,transparent)}
+
+/* clickable rows and team names */
+tr.bxr{cursor:pointer}
+tr.bxr:hover td{background:rgba(255,255,255,.04)}
+a.tml{color:inherit;text-decoration:none;cursor:pointer;border-bottom:1px dotted transparent}
+a.tml:hover{color:var(--org);border-bottom-color:var(--org)}

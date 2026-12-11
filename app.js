@@ -125,6 +125,18 @@
   // usual three-letter abbreviations (the league's own club codes are mostly internal ones: IST, ULK, PAM...)
   const ABR = { HTA: 'HAP', MUN: 'BAY', DUB: 'DUB', MAD: 'RMB', RED: 'CZV', ZAL: 'ZAL', PAN: 'PAO', PRS: 'PRS', BAS: 'BKN', OLY: 'OLY',
     BAR: 'BAR', IST: 'EFS', ASV: 'ASV', TEL: 'MTA', BES: 'BJK', PAM: 'VAL', ULK: 'FEN', VIR: 'VIR', PAR: 'PAR', MIL: 'MIL' };
+  // ---------- links: box scores and team schedules from anywhere ----------
+  function openTeam(code) {
+    closeBox(); showTab('schedule'); state.team = code;
+    document.querySelectorAll('#teamChips .chip').forEach(x => x.classList.toggle('on', x.dataset.t === code));
+    renderSchedule(); window.scrollTo(0, 0);
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('a.tml'), bx = e.target.closest('a.bxl, tr.bxr');
+    if (t) { e.preventDefault(); e.stopPropagation(); openTeam(t.dataset.t); }
+    else if (bx && bx.dataset.g) { e.preventDefault(); e.stopPropagation(); openBox(bx.dataset.g); }
+  }, true);
+
   // ---------- BOX SCORE (built from the game log rows of that game) ----------
   function openBox(code) {
     const g = D.games.find(x => String(x.code) === String(code));
@@ -162,11 +174,11 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBox(); }); }
     box.innerHTML = `<div class="bx" role="dialog" aria-label="Box score"><button class="bx-x" aria-label="Close">✕</button>
       <div class="bx-head bx-head2">
-        <div class="bx-side">${crest(a)}<div><b>${esc(short(a))}</b><small>${recOf(a)}</small></div></div>
+        <div class="bx-side">${crest(a)}<div><b><a class="tml" data-t="${esc(a)}">${esc(short(a))}</a></b><small>${recOf(a)}</small></div></div>
         <div class="bx-big ${sc(a) > sc(b) ? 'win' : ''}">${sc(a) > sc(b) ? '<i class="tri l"></i>' : ''}${sc(a)}</div>
         <div class="bx-mid"><span class="bx-final">Final</span>${lineScore}</div>
         <div class="bx-big ${sc(b) > sc(a) ? 'win' : ''}">${sc(b)}${sc(b) > sc(a) ? '<i class="tri r"></i>' : ''}</div>
-        <div class="bx-side r"><div><b>${esc(short(b))}</b><small>${recOf(b)}</small></div>${crest(b)}</div>
+        <div class="bx-side r"><div><b><a class="tml" data-t="${esc(b)}">${esc(short(b))}</a></b><small>${recOf(b)}</small></div>${crest(b)}</div>
       </div>
       <p class="bx-meta">${d ? d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : ''}${` · Round ${g.round}`}${g.venue ? ' · ' + esc(g.venue) : ''}</p>
       ${rows.length ? side(a) + side(b) : '<div class="empty">No box score stored for this game.</div>'}
@@ -217,9 +229,9 @@
     const form = t => `<div class="form">${(t.form || []).map(r => `<span class="${r}">${r}</span>`).join('')}</div>`;
     const d = g?.utc ? new Date(g.utc) : null;
     $('#mHead').innerHTML = `
-      <div class="mside">${crest(h, '')}<div class="nm">${esc(th.short)}</div><div class="rec">${th.w}-${th.l} · Home</div>${form(th)}</div>
+      <div class="mside">${crest(h, '')}<div class="nm"><a class="tml" data-t="${esc(h)}" title="Schedule & results">${esc(th.short)}</a></div><div class="rec">${th.w}-${th.l} · Home</div>${form(th)}</div>
       <div class="vs">VS<small>${g ? (g.played ? `Final ${g.hs}-${g.as}` : d ? `${fmtDay(d)}, ${fmtTime(d)}` : '') : 'Custom'}</small>${g ? `<small>Round ${g.round}</small>` : ''}</div>
-      <div class="mside">${crest(a, '')}<div class="nm">${esc(ta.short)}</div><div class="rec">${ta.w}-${ta.l} · Away</div>${form(ta)}</div>`;
+      <div class="mside">${crest(a, '')}<div class="nm"><a class="tml" data-t="${esc(a)}" title="Schedule & results">${esc(ta.short)}</a></div><div class="rec">${ta.w}-${ta.l} · Away</div>${form(ta)}</div>`;
 
     setProjection();
     renderGameProps();
@@ -399,7 +411,7 @@
         gs = j.games.filter(r => (r[F.home] === A && r[F.away] === B) || (r[F.home] === B && r[F.away] === A))
           .map(r => ({ date: r[F.date], season: r[F.season], phase: r[F.phase], home: r[F.home], hs: r[F.hs], as: r[F.as], neutral: F.neutral != null && r[F.neutral] })); }
       D.games.filter(g => g.played && ((g.home === A && g.away === B) || (g.home === B && g.away === A)))
-        .forEach(g => gs.push({ date: (g.local || g.day || g.utc || '').slice(0, 10), season: curLab, phase: g.phase || 'RS', home: g.home, hs: g.hs, as: g.as, neutral: false, cur: true }));
+        .forEach(g => gs.push({ date: (g.local || g.day || g.utc || '').slice(0, 10), season: curLab, phase: g.phase || 'RS', home: g.home, hs: g.hs, as: g.as, neutral: false, cur: true, code: g.code }));
       gs.sort((x, y) => y.date.localeCompare(x.date));
       const all = gs.length;
       if (h2hOpt.last) gs = gs.slice(0, h2hOpt.last);
@@ -415,7 +427,7 @@
       const kp = `<div class="gpk h2k">${k(sA + ' record', rec(r), `${r.length} meeting${r.length > 1 ? 's' : ''}${h2hOpt.last && all > r.length ? ' of ' + all : ''}`)}${k('At ' + sA, ha.length ? rec(ha) : '–', sA + ' home games')}${k('At ' + sB, aw.length ? rec(aw) : '–', sA + ' away games')}
         ${k('Avg total', avg('tot').toFixed(1), `${sA} ${avg('af').toFixed(1)} · ${sB} ${avg('bf').toFixed(1)}`)}${k('Avg margin', sgn(+avg('m').toFixed(1)), 'for ' + sA)}
         ${k('Last meeting', `${last.m > 0 ? sA : sB} ${Math.max(last.af, last.bf)}-${Math.min(last.af, last.bf)}`, `${new Date(last.date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`)}</div>`;
-      const rows = r.map(x => `<tr class="${x.cur ? 'venue' : ''}"><td>${esc(x.season)}</td><td class="t">${PHASE[x.phase] || esc(x.phase || '')}</td>
+      const rows = r.map(x => `<tr class="${x.cur ? 'venue bxr' : ''}"${x.cur ? ` data-g="${esc(x.code)}" title="Box score"` : ''}><td>${esc(x.season)}</td><td class="t">${PHASE[x.phase] || esc(x.phase || '')}</td>
         <td>${new Date(x.date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</td><td class="t">${x.neutral ? 'Neutral' : (x.aH ? 'vs ' : '@ ') + sB}</td>
         <td><span class="tag ${x.m > 0 ? 'w' : 'l'}">${x.m > 0 ? 'W' : 'L'}</span> ${x.af}-${x.bf}</td><td class="mg">${sgn(x.m)}</td><td>${x.tot}</td></tr>`).join('');
       el.innerHTML = head + kp + `<div class="tablewrap" style="border:0;background:none"><table class="gpl"><thead><tr><th>Season</th><th class="t">Stage</th><th>Date</th><th class="t">Venue</th><th>${sA}</th><th class="mg">Margin</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -466,7 +478,7 @@
       const cls = p => p == null ? '' : p >= 60 ? 'good' : p <= 40 ? 'bad' : '';
       const fmt = c => c.n ? `${c.y}/${c.n}` : '–';
       const lineTxt = isNaN(line) ? 'no line' : `${sgn(line)}`;
-      const rows = res.slice().reverse().map(r => `<tr class="${r.home === venueHome ? 'venue' : ''}">
+      const rows = res.slice().reverse().map(r => `<tr class="${r.home === venueHome ? 'venue' : ''} bxr" data-g="${esc(r.g.code)}" title="Box score">
         <td>R${r.g.round}</td><td class="t">${r.home ? 'vs' : '@'} ${crest(r.oppCode)}${esc(short(r.oppCode))}</td>
         <td><span class="tag ${r.margin > 0 ? 'w' : 'l'}">${r.margin > 0 ? 'W' : 'L'}</span> ${r.own}-${r.opp}</td>
         <td class="mg">${sgn(r.margin)}</td>
@@ -587,7 +599,6 @@
     $('#lLast').onchange = renderLog;
     $('#lPlayer').oninput = () => { const q = $('#lPlayer').value.trim().toLowerCase(); if (D.players.some(x => x.name.toLowerCase() === q)) setLine(); renderLog(); };
     $('#lReset').onclick = () => { $('#lTeam').value = ''; $('#lPos').value = ''; $('#lPlayer').value = ''; $('#lLast').value = '0'; fillPlayerList(); renderLog(); };
-    $('#logTable').addEventListener('click', e => { const a = e.target.closest('.bxl'); if (a) { e.stopPropagation(); e.preventDefault(); openBox(a.dataset.g); } }, true);
     $('#pStat').innerHTML = PSTATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
     $('#pStat').onchange = () => { setLine(); renderLog(); }; setLine(); $('#pLine').oninput = renderLog;
     $('#pLine').onchange = () => { const v = parseFloat($('#pLine').value); if (!isNaN(v)) $('#pLine').value = toHalf(v); renderLog(); }; $('#pMin').onchange = renderLog;
@@ -679,7 +690,7 @@
       if (c === 'utc') v = r.utc ? `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</a>` : '';
       else if (c === 'name') v = esc(r.name);
       else if (c === 'pos') v = `<span class="pos ${r.pos}">${r.pos}</span>`;
-      else if (c === 'team') v = crest(r.team) + esc(short(r.team));
+      else if (c === 'team') v = `<a class="tml" data-t="${esc(r.team)}" title="Schedule & results">${crest(r.team)}${esc(short(r.team))}</a>`;
       else if (c === 'opp') v = `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${(r.ha === 'A' ? '@ ' : 'vs ') + esc(short(r.opp))}</a>`;
       else if (c === 'res') v = `<span class="tag ${r.res.toLowerCase()}">${r.res}</span>`;
       return `<td class="${cls || ''}">${v}</td>`; }).join('') + `<td class="t dnp-c" colspan="${COLS.length - statStart}">DNP · did not play</td></tr>` : `<tr>` + COLS.map(([c, , cls]) => {
@@ -687,7 +698,7 @@
       if (c === 'utc') v = r.utc ? `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</a>` : '';
       else if (c === 'name') v = `<span class="pn" data-id="${esc(r.id)}">${esc(r.name)}</span>`;
       else if (c === 'pos') v = `<span class="pos ${r.pos}">${r.pos}</span>`;
-      else if (c === 'team') v = crest(r.team) + esc(short(r.team));
+      else if (c === 'team') v = `<a class="tml" data-t="${esc(r.team)}" title="Schedule & results">${crest(r.team)}${esc(short(r.team))}</a>`;
       else if (c === 'opp') v = `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${(r.ha === 'A' ? '@ ' : 'vs ') + esc(short(r.opp))}</a>`;
       else if (c === 'res') v = `<span class="tag ${r.res.toLowerCase()}">${r.res}</span>`;
       else if (c === 'min') v = (+v).toFixed(1);
