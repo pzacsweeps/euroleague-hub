@@ -271,7 +271,8 @@
       if (g === String(lastG) && r[F.start]) lastFive.push(r[F.id]);
       if (!gl10.has(g)) return; if (r[F.min] > 0) played[r[F.id]] = (played[r[F.id]] || 0) + 1; if (r[F.start]) st10[r[F.id]] = (st10[r[F.id]] || 0) + 1; });
     const out = id => INJP[id] && INJP[id].status === 'Out';
-    const ps = D.players.filter(p => p.team === team && p.gp > 0 && (played[p.id] || (INJP[p.id] && INJP[p.id].status !== 'Ready')));
+    // players no longer on the club's roster are left out; a newcomer from another club is in even before his first game here
+    const ps = D.players.filter(p => p.team === team && p.gp > 0 && !p.left && (played[p.id] || p.from || (INJP[p.id] && INJP[p.id].status !== 'Ready')));
     const byId = Object.fromEntries(ps.map(p => [p.id, p]));
     const five = lastFive.filter(id => byId[id] && !out(id)).map(id => byId[id]);
     const spare = ps.filter(p => !five.includes(p) && !out(p.id)).sort((x, y) => (st10[y.id] || 0) - (st10[x.id] || 0) || y.min - x.min);
@@ -596,7 +597,7 @@
   function fillPlayerList() {
     const t = $('#lTeam').value;
     $('#lPlayers').innerHTML = D.players.filter(p => !t || p.team === t).sort((a, b) => a.name.localeCompare(b.name))
-      .map(p => `<option value="${esc(p.name)}">${esc(short(p.team))} · ${POS[p.pos]}</option>`).join('');
+      .map(p => `<option value="${esc(p.name)}">${p.left ? 'Left ' + esc(short(p.left)) : esc(short(p.team))} · ${POS[p.pos]}</option>`).join('');
   }
   function openLogFor(id) {
     const p = D.players.find(x => x.id === id); if (!p) return;
@@ -630,7 +631,9 @@
     if (single) {
       const r0 = rows[0], n = rows.length, avg = f => (rows.reduce((s, r) => s + r[f], 0) / n).toFixed(1);
       const pct = (m, a) => { const A = rows.reduce((s, r) => s + (r[a] || 0), 0); return A ? (100 * rows.reduce((s, r) => s + (r[m] || 0), 0) / A).toFixed(1) + '%' : '–'; };
-      $('#logSummary').innerHTML = `<div class="stat who"><span>${esc(short(r0.team))} · ${POS[r0.pos]}</span><b>${esc(r0.name)}</b></div>` +
+      const pl0 = D.players.find(x => x.id === r0.id) || {};
+      const tm0 = pl0.left ? `Left ${esc(short(pl0.left))}` : pl0.from ? `${esc(short(pl0.team))} (from ${esc(short(pl0.from))})` : esc(short(r0.team));
+      $('#logSummary').innerHTML = `<div class="stat who"><span>${tm0} · ${POS[r0.pos]}</span><b>${esc(r0.name)}</b></div>` +
         [['GP', n], ['MIN', avg('min')], ['PTS', avg('pts')], ['REB', avg('reb')], ['AST', avg('ast')], ['3PM', avg('fg3m')],
          ['FG%', pct('fgm', 'fga')], ['3P%', pct('fg3m', 'fg3a')], ['FT%', pct('ftm', 'fta')],
          ['STL', avg('stl')], ['BLK', avg('blk')], ['TOV', avg('tov')]]
@@ -706,7 +709,8 @@
     const val = r => sval(r, hitKey);
     const by = {};
     rows.slice().sort((a, b) => a.round - b.round).forEach(r => (by[r.id] ||= []).push(r));
-    let list = Object.values(by).filter(g => g.length >= minG).map(g => {
+    const gone = new Set(D.players.filter(p => p.left).map(p => p.id));   // no longer on a roster: not in the ranking
+    let list = Object.values(by).filter(g => g.length >= minG && !gone.has(g[0].id)).map(g => {
       const r0 = g[g.length - 1], n = g.length, hits = isNaN(line) ? 0 : g.filter(r => val(r) > line).length;
       return { id: r0.id, name: r0.name, pos: r0.pos, team: r0.team, n, hits, pct: isNaN(line) ? 0 : hits / n * 100,
         avg: g.reduce((s, r) => s + val(r), 0) / n, min: g.reduce((s, r) => s + r.min, 0) / n,
