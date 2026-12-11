@@ -67,6 +67,16 @@ def team_code(name):
     for key, code in TEAM_KEYS:
         if key in n:
             return code
+    # fallback for a new spelling on BasketNews (like "Barça"): a word it shares with one hub team name
+    try:
+        hub = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "hub.json")))["teams"]
+        words = {w for w in n.split() if len(w) >= 4}
+        hits = {c for c, t in hub.items() if words & {w for w in norm(t["name"]).split() if len(w) >= 4}
+                or any(norm(t["name"]).startswith(w) or w in norm(t["name"]) for w in words)}
+        if len(hits) == 1:
+            return hits.pop()
+    except Exception:
+        pass
     return None
 
 
