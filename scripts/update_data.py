@@ -164,6 +164,30 @@ def fetch():
         raw["box"][str(g["code"])] = {"home": compact_side(d["local"]), "away": compact_side(d["road"])}
         time.sleep(0.25)
 
+    # current squads: who is on each club's roster today (catches players who left or changed club)
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    clubs = sorted({g["home"] for g in raw["games"]} | {g["away"] for g in raw["games"]})
+    rosters = {}
+    for club in clubs:
+        try:
+            d = get(f"/v2/competitions/E/seasons/{SEASON}/clubs/{club}/people")
+        except Exception as e:
+            print("  roster failed", club, e); continue
+        d = d.get("data", d) if isinstance(d, dict) else d
+        on = []
+        for x in d or []:
+            per = (x.get("person") or {}).get("code")
+            is_player = str(x.get("type") or "").upper() in ("J", "P") or str(x.get("typeName") or "").lower() == "player"
+            end = (x.get("endDate") or "")[:10]
+            if per and is_player and x.get("active", True) is not False and (not end or end >= today):
+                on.append(per)
+        rosters[club] = on
+    if len(rosters) >= len(clubs) - 2 and sum(map(len, rosters.values())) > 150:
+        raw["rosters"] = rosters
+    else:
+        print("  rosters incomplete, keeping the previous ones")
+        if os.path.exists(RAW):
+            raw["rosters"] = json.load(open(RAW)).get("rosters", {})
     raw["fetched"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     with open(RAW, "w") as f:
         json.dump(raw, f, separators=(",", ":"))
@@ -289,6 +313,24 @@ def build(raw):
                       "fg3m": round(pl["fg3m"] / n, 1),
                       "tpp": round(100 * pl["fg3m"] / pl["fg3a"], 1) if pl["fg3a"] else None})
     plist.sort(key=lambda p: -p["min"])
+    R = raw.get("rosters") or {}
+    if R:
+        where = {}
+        for club, ids in R.items():
+            for i in ids:
+                where.setdefault(i, []).append(club)
+        moved, left = [], []
+        for p in plist:
+            on = where.get(p["id"], [])
+            if p["team"] in on:
+                continue
+            if on:
+                p["from"] = p["team"]; p["team"] = on[0]; moved.append(f'{p["name"]} {p["from"]}->{p["team"]}')
+            else:
+                p["left"] = p["team"]; left.append(f'{p["name"]} ({p["team"]})')
+        print(f"rosters: {len(moved)} changed club, {len(left)} no longer on a roster")
+        for x in moved + left:
+            print("   ", x)
 
     def r1(x):
         return round(x, 1) if isinstance(x, float) else x
