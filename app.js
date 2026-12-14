@@ -369,7 +369,7 @@
       <th class="hide-s">${nba ? 'PPG' : 'PF'}</th><th class="hide-s">${nba ? 'OPPG' : 'PA'}</th><th>${nba ? 'Diff' : '+/-'}</th><th class="hide-s">Home</th><th class="hide-s">Away</th><th class="t hide-s">Last ${5}</th><th>Strk</th></tr></thead><tbody>` +
       rows.map((r, i) => { const gb = ((lead.w - r.w) + (r.l - lead.l)) / 2, z = !zones ? '' : i < 6 ? 'po' : i < 10 ? 'pi' : '';
         const per = v => nba ? (r.gp ? (v / r.gp).toFixed(1) : '–') : v, df = nba ? (r.gp ? (r.diff / r.gp) : 0) : r.diff;
-        return `<tr class="${z}${zones && (i === 5 || i === 9) ? ' cut' : ''}"><td class="c rk">${i + 1}</td><td class="t tm">${crest(r.c)}<span class="nm">${esc(short(r.c))}</span></td>${nba ? '' : `<td class="hide-s">${r.gp}</td>`}
+        return `<tr class="${z}${zones && (i === 5 || i === 9) ? ' cut' : ''}"><td class="c rk">${i + 1}</td><td class="t tm">${crest(r.c)}<a class="tml nm" data-t="${esc(r.c)}" title="Schedule & results">${esc(short(r.c))}</a></td>${nba ? '' : `<td class="hide-s">${r.gp}</td>`}
           <td><b>${r.w}</b></td><td>${r.l}</td><td class="hide-s">${pct(r.pct)}</td>${nba ? `<td>${gb ? gb.toFixed(1) : '–'}</td>` : ''}
           <td class="hide-s">${per(r.pf)}</td><td class="hide-s">${per(r.pa)}</td><td class="${df > 0 ? 'sp' : df < 0 ? 'sn' : ''}">${df > 0 ? '+' : ''}${nba ? df.toFixed(1) : df}</td>
           <td class="hide-s">${r.hw}-${r.hl}</td><td class="hide-s">${r.aw}-${r.al}</td><td class="t hide-s last">${tags(r)}</td><td class="${r.strk[0] === 'W' ? 'sp' : r.strk[0] === 'L' ? 'sn' : ''}">${r.strk}</td></tr>`; }).join('') + '</tbody>';
@@ -516,6 +516,9 @@
     $('#iStatus').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; iState.status = b.dataset.s;
       $('#iStatus').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); renderInjuries(); };
     $('#iTeam').onchange = renderInjuries;
+    $('#iTeamChips').innerHTML = `<button class="chip all on" data-t="">All teams</button>` + codes.map(c => `<button class="chip" data-t="${c}">${crest(c)}${esc(short(c))}</button>`).join('');
+    $('#iTeamChips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('#iTeam').value = b.dataset.t;
+      $('#iTeamChips').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); renderInjuries(); };
     renderInjuries();
   }
   // Owner-only manual update: the button shows on devices that opened the hub once with ?admin
@@ -561,7 +564,7 @@
             <span class="meta">${e.reason ? `<em>${esc(e.reason)}</em>` : 'No reason given'}${e.pid ? ` · ${n1(e.pts)} pts, ${n1(e.min)} min in ${e.gp} GP` : ' · no EuroLeague minutes'}</span></span>
           <span class="rt"><b>${esc(e.round)}</b>${e.back ? 'Back: ' + esc(e.back) : ''}</span>
         </div>`).join('');
-      return `<div class="injt"><div class="injt-h">${crest(c, '')}${esc(short(c))}${nx}</div>${rows || '<p class="hint" style="padding:8px 0 2px">No players listed.</p>'}</div>`;
+      return `<div class="injt"><div class="injt-h">${crest(c, '')}<a class="tml" data-t="${esc(c)}" title="Schedule & results">${esc(short(c))}</a>${nx}</div>${rows || '<p class="hint" style="padding:8px 0 2px">No players listed.</p>'}</div>`;
     }).join('');
     $('#injList').innerHTML = html || '<div class="empty">No players match these filters.</div>';
     $('#injList').querySelectorAll('.pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
@@ -712,7 +715,7 @@
     });
     $('#logTable').querySelectorAll('.pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
     const dnpN = all.length - rows.length;
-    $('#logCount').textContent = (dnpN ? `${dnpN} game${dnpN > 1 ? 's' : ''} missed (DNP) · ` : '') + (rows.length > shown.length ? `Showing ${shown.length} of ${rows.length} rows. Filter by team or player to narrow it down.` : `${rows.length} rows`);
+    $('#logCount').textContent = (dnpN ? `${dnpN} game${dnpN > 1 ? 's' : ''} missed (DNP) · ` : '') + (rows.length > shown.length ? `Showing ${shown.length} of ${rows.length} rows` : '');
   }
 
   function renderRanking(rows, hitKey, line) {
@@ -753,8 +756,7 @@
     const strong = isNaN(line) ? 0 : list.filter(p => p.pct >= 70).length;
     $('#pOut').innerHTML = isNaN(line) ? '' : `<b>${strong}</b> of ${list.length} players over in 70%+ of games`;
     const what = YESNO[hitKey] ? `had a ${STATLAB[hitKey]}` : `went over ${isNaN(line) ? '' : line + ' '}${STATLAB[hitKey]}`;
-    $('#logCount').textContent = `Hit rate ranking: players ordered by how often they ${what}` +
-      `${+$('#lLast').value ? ` in his last ${$('#lLast').value} games` : ''} · min ${minG} game${minG > 1 ? 's' : ''}. Tap a name for his game log.`;
+    $('#logCount').textContent = '';
   }
 
   /* ---------- line steppers ----------
@@ -797,6 +799,36 @@
   stepper('gpSpread', () => [5, 10]);
   stepper('gpTotal', () => [5, 10], 0.5);
   $('#pStat').addEventListener('change', () => $('#pLine')._jumps && $('#pLine')._jumps());
+
+  /* ---------- player picker: a team's players by position (most minutes first), opens and closes ---------- */
+  const PICKN = { G: 2, F: 2, C: 1 };
+  let pickOpen = true;
+  function renderPick() {
+    const box = $('#lPick'); if (!box || !D) return;
+    const who = $('#lPlayer').value.trim().toLowerCase(), wp = who && D.players.find(p => p.name.toLowerCase() === who);
+    const team = $('#lTeam').value || (wp && wp.team);
+    if (!team) { box.hidden = true; return; }
+    box.hidden = false; box.classList.toggle('shut', !pickOpen);
+    const ps = D.players.filter(p => p.team === team && p.gp > 0 && !p.left);
+    const out = p => INJP[p.id] && INJP[p.id].status === 'Out' ? 1 : 0;
+    const chip = (p, cls = '') => { const ij = INJP[p.id];
+      return `<button class="pchip ${cls}${wp && wp.id === p.id ? ' on' : ''}" data-id="${esc(p.id)}">${esc(p.name)}${ij && ij.status !== 'Ready' ? ` <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</button>`; };
+    box.innerHTML = `<div class="pick-h">${crest(team)}<b>${esc(T[team]?.name || short(team))}</b><button class="pick-tg">${pickOpen ? 'Hide players ▴' : 'Show players ▾'}</button></div>` +
+      ['G', 'F', 'C'].map(pos => {
+        const list = ps.filter(p => p.pos === pos).sort((a, b) => out(a) - out(b) || b.min - a.min);
+        if (!list.length) return '';
+        const top = list.slice(0, PICKN[pos]), rest = list.slice(PICKN[pos]), open = wp && rest.some(p => p.id === wp.id);
+        return `<div class="pick-row"><span class="pick-pos">${pos}</span><div class="pick-list">${top.map(p => chip(p, 'top')).join('')}${rest.length ? `<span class="pick-more"${open ? '' : ' hidden'}>${rest.map(p => chip(p)).join('')}</span>${open ? '' : `<button class="pchip more">+${rest.length} more</button>`}` : ''}</div></div>`;
+      }).join('');
+  }
+  document.addEventListener('click', e => {
+    const box = e.target.closest('#lPick'); if (!box) return;
+    if (e.target.closest('.pick-tg')) { pickOpen = !pickOpen; renderPick(); return; }
+    const b = e.target.closest('.pchip'); if (!b) return;
+    if (b.classList.contains('more')) { b.previousElementSibling.hidden = false; b.remove(); return; }
+    const p = D.players.find(x => x.id === b.dataset.id); if (!p) return;
+    $('#lTeam').value = p.team; $('#lPos').value = ''; fillPlayerList(); $('#lPlayer').value = p.name; setLine(); renderLog();
+  });
 
   /* ---------- side menu (desktop) / bottom bar (phone): schedule -> game -> players ---------- */
   const SUBL = { cmp: 'Team comparison', h2h: 'Past meetings', props: 'Prop check', lineups: 'Lineups' };
@@ -862,7 +894,7 @@
     showTab(b.dataset.back); });
   // keep the menu and breadcrumbs in step with whatever changes
   const after = f => function () { const r = f.apply(this, arguments); try { renderSide(); renderCrumbs(); } catch (err) { console.error(err); } return r; };
-  showTab = after(showTab); showSub = after(showSub); renderMatchup = after(renderMatchup); renderLog = after(renderLog); renderStandings = after(renderStandings);
+  showTab = after(showTab); showSub = after(showSub); renderMatchup = after(renderMatchup); renderLog = after((f => function () { const r = f.apply(this, arguments); renderPick(); return r; })(renderLog)); renderStandings = after(renderStandings);
   const _olf = openLogFor;
   openLogFor = function (id) { if (curTab === 'matchup') state.from = { h: state.mHome, a: state.mAway }; else if (curTab !== 'log') state.from = null; return _olf(id); };
   document.addEventListener('click', e => { if (e.target.closest('#stConf button')) setTimeout(renderSide, 0); });

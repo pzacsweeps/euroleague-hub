@@ -7,7 +7,7 @@
 <meta name="description" content="EuroLeague schedule, team matchups, defence vs position and every player's game log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612140034">
+<link rel="stylesheet" href="style.css?v=202612140043">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preload" href="assets/wordmark.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -152,11 +152,11 @@
       </div>
     </div>
     <div class="bar wrapbar">
-      <label class="fld">Team <select id="iTeam"></select></label>
+      <select id="iTeam" hidden></select>
       <div class="chips stat-chips" id="iStatus"></div>
     </div>
+    <div class="chips" id="iTeamChips" role="group" aria-label="Team"></div>
     <div id="injList" class="inj-grid"></div>
-    <p class="hint inj-note">Status, round and expected return as reported by BasketNews. Reason and return are short summaries; open the source for full notes. Player stats are this season's EuroLeague averages.</p>
   </section>
 
   <!-- GAME LOG -->
@@ -176,6 +176,7 @@
       </label>
       <button class="ghost" id="lReset">Reset</button>
     </div>
+    <div class="card pick" id="lPick"></div>
     <div id="propBox" class="prop">
       <span class="prop-t">Prop check</span>
       <select id="pStat"></select>
@@ -198,6 +199,6 @@
     <span class="unoff">Unofficial fan site, not affiliated with EuroLeague Basketball.</span>
   </div>
 </footer>
-<script src="app.js?v=202612140034"></script>
+<script src="app.js?v=202612140043"></script>
 </body>
 </html>

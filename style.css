@@ -582,3 +582,26 @@ a.tml:hover{color:var(--org);border-bottom-color:var(--org)}
 }
 
 @media (min-width:900px){.sd-pl>span{flex-basis:100%;margin-bottom:-2px}.sd-pl button img{width:16px!important;height:16px!important}}
+
+/* player picker (same as the NFL hub) */
+.pick{padding:12px 16px!important;margin:0 0 14px!important;display:flex;flex-direction:column;gap:8px;background:linear-gradient(90deg,var(--orgbg),transparent 70%),var(--card)!important}
+.pick[hidden]{display:none}
+.pick-h{display:flex;align-items:center;gap:10px;font:700 18px "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.pick-h img{width:28px;height:28px;object-fit:contain}
+.pick-tg{margin-left:auto;font:600 12px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--org2);background:var(--orgbg);border:1px solid var(--org);border-radius:999px;padding:6px 12px;cursor:pointer}
+.pick-tg:hover{background:var(--org);color:#fff}
+.pick.shut .pick-row{display:none}
+.pick-row{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;padding-top:8px;border-top:1px solid var(--line)}
+.pick-pos{font:700 12px Inter,system-ui,sans-serif;color:#fff;background:var(--acc2);border-radius:6px;text-align:center;padding:6px 0;margin-top:2px}
+.pick-list,.pick-more{display:flex;flex-wrap:wrap;gap:6px}
+.pick-more[hidden]{display:none}
+.pchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--bg2);color:var(--mut);border-radius:999px;padding:6px 12px;font:500 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.pchip.top{color:#fff;font-weight:700;border-color:color-mix(in srgb,var(--org) 60%,transparent);background:var(--orgbg)}
+.pchip:hover{border-color:var(--org);color:#fff}
+.pchip.on{background:var(--org);border-color:var(--org);color:#fff}
+.pchip.more{border-style:dashed;color:var(--org2);background:none}
+.pchip .st-pill{font-size:9px;padding:1px 5px}
+#iTeamChips{margin-top:4px}
+.st-tbl a.tml.nm,.injt-h a.tml{color:inherit;text-decoration:none;cursor:pointer}
+.st-tbl a.tml.nm:hover,.injt-h a.tml:hover{color:var(--org2)}
+@media (min-width:900px){#iTeamChips{flex-wrap:wrap;overflow:visible}}
