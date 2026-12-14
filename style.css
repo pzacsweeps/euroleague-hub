@@ -530,3 +530,55 @@ tr.bxr{cursor:pointer}
 tr.bxr:hover td{background:rgba(255,255,255,.04)}
 a.tml{color:inherit;text-decoration:none;cursor:pointer;border-bottom:1px dotted transparent}
 a.tml:hover{color:var(--org);border-bottom-color:var(--org)}
+
+/* ===== side menu on desktop, bottom bar on phones (same layout as the NFL hub) ===== */
+:root{--acc2:#ff8a33}
+.sidenav{display:none}
+.crumb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:500 13px Inter,system-ui,sans-serif;color:var(--mut);margin:0 0 10px}
+.crumb:empty{display:none}
+.crumb>button{font:600 13px Inter,system-ui,sans-serif;color:var(--org2);background:var(--orgbg);border:1px solid var(--org);border-radius:999px;padding:5px 12px;cursor:pointer}
+.crumb>button:hover{background:var(--org);color:#fff}
+.crumb>span+span::before,.crumb>button+span:not(.crumb-sw)::before{content:"›";margin-right:8px;color:var(--line2)}
+.crumb .here{color:var(--txt);font-weight:600}
+.crumb-sw{display:flex;gap:6px;margin-left:6px}
+.crumb-t{display:inline-flex;align-items:center;gap:6px;font:700 13px Inter,system-ui,sans-serif;color:var(--mut);background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:4px 10px;cursor:pointer}
+.crumb-t img{width:20px;height:20px;object-fit:contain}
+.crumb-t.on{background:var(--org);border-color:var(--org);color:#fff}
+@media (min-width:900px){
+  body{padding-left:236px}
+  header.top,.tabbar,#mSubtabs{display:none!important}
+  .sidenav{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:236px;z-index:40;overflow-y:auto;background:linear-gradient(180deg,#0c1430,#0a0c10 60%);border-right:1px solid var(--line2);padding:16px 12px 24px}
+  main.wrap{padding-top:22px!important}
+  .sd-brand{display:flex;align-items:center;gap:10px;padding:2px 6px 16px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .sd-brand .logo{width:auto!important;height:44px!important;max-width:44px;flex:none!important;object-fit:contain;background:none;padding:0;border-radius:0}
+  .sd-brand b{display:block;white-space:nowrap;font:italic 800 15.5px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;text-transform:uppercase}
+  .sd-brand b span{color:var(--acc2)}
+  .sd-brand small{display:block;margin-top:3px;font:500 11px Inter,system-ui,sans-serif;color:var(--mut)}
+  .sidenav nav{display:flex;flex-direction:column;gap:4px}
+  .sd-grp{border-radius:12px;padding:2px}
+  .sd-grp.on{background:var(--orgbg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--org) 35%,transparent)}
+  .sd-main{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--mut);font:600 15px Inter,system-ui,sans-serif;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
+  .sd-main svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sd-main:hover{color:#fff;background:rgba(255,255,255,.05)}
+  .sd-grp.on .sd-main{background:var(--org);color:#fff}
+  .sd-sub{display:block;width:calc(100% - 22px);margin:2px 0 2px 22px;border:0;border-left:2px solid var(--line2);background:none;color:var(--mut);font:500 13.5px Inter,system-ui,sans-serif;text-align:left;padding:6px 10px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sd-sub:hover{color:#fff;border-left-color:var(--org2)}
+  .sd-sub.on{color:#fff;font-weight:700;border-left-color:var(--acc2);background:linear-gradient(90deg,color-mix(in srgb,var(--acc2) 16%,transparent),transparent)}
+  .sd-game,.sd-who{display:flex;align-items:center;gap:6px;margin:8px 6px 4px 22px;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;min-width:0}
+  .sd-game img,.sd-who img{width:20px;height:20px;object-fit:contain;flex:none}
+  .sd-game i,.sd-who i{font-style:normal;color:var(--mut);font-weight:500;font-size:12px}
+  .sd-game b,.sd-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sd-pl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 6px 8px 22px;font:600 11px Inter,system-ui,sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+  .sd-pl button{display:inline-flex;align-items:center;gap:5px;font:700 12px Inter,system-ui,sans-serif;color:#fff;background:color-mix(in srgb,var(--acc2) 18%,transparent);border:1px solid color-mix(in srgb,var(--acc2) 55%,transparent);border-radius:8px;padding:4px 7px;cursor:pointer;text-transform:none;letter-spacing:0;white-space:nowrap}
+  .sd-pl button img{width:16px;height:16px;object-fit:contain}
+  .sd-pl button:hover{background:var(--acc2)}
+}
+@media (max-width:899px){
+  .tabbar{position:fixed!important;top:auto!important;bottom:0;left:0;right:0;border-top:1px solid var(--line2);border-bottom:0!important;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))!important;background:rgba(10,12,16,.96)!important}
+  .tabbar .tabs button{flex-direction:column;gap:3px;min-height:50px;padding:6px 2px!important;font-size:11.5px!important}
+  body{padding-bottom:84px}
+  #mSubtabs{position:sticky;top:0;z-index:15;display:flex!important;overflow-x:auto;max-width:none;scrollbar-width:none;background:rgba(21,25,34,.96)}
+  #mSubtabs button{flex:0 0 auto}
+}
+
+@media (min-width:900px){.sd-pl>span{flex-basis:100%;margin-bottom:-2px}.sd-pl button img{width:16px!important;height:16px!important}}

@@ -182,7 +182,7 @@
       </div>
       <p class="bx-meta">${d ? d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : ''}${` · Round ${g.round}`}${g.venue ? ' · ' + esc(g.venue) : ''}</p>
       ${rows.length ? side(a) + side(b) : '<div class="empty">No box score stored for this game.</div>'}
-      <div class="bx-foot"><button class="btn" id="bxMatch">Open this matchup</button></div></div>`;
+      <div class="bx-foot"><button class="btn" id="bxMatch">Open head to head</button></div></div>`;
     box.querySelectorAll('.pn').forEach(n => n.onclick = () => { closeBox(); openLogFor(n.dataset.id); });
     $('#bxMatch').onclick = () => { closeBox(); setMatchup(g.home, g.away, g.code); showTab('matchup'); };
     box.classList.add('on'); document.body.classList.add('bx-open');
@@ -201,7 +201,7 @@
     $('#mGame').innerHTML = Object.keys(byR).sort((a, b) => b - a).map(r =>
       `<optgroup label="Round ${r}">` + byR[r].sort((a, b) => (a.utc || '').localeCompare(b.utc || '')).map(g =>
         `<option value="${g.code}">${esc(short(g.home))} vs ${esc(short(g.away))}${g.played ? ` (${g.hs}-${g.as})` : ''}</option>`).join('') + '</optgroup>').join('') +
-      '<option value="">Custom matchup</option>';
+      '<option value="">Any two teams</option>';
     $('#mGame').onchange = e => { const g = D.games.find(x => x.code == e.target.value); if (g) setMatchup(g.home, g.away, g.code); };
     $('#mHome').onchange = () => setMatchup($('#mHome').value, $('#mAway').value);
     $('#mAway').onchange = () => setMatchup($('#mHome').value, $('#mAway').value);
@@ -797,6 +797,75 @@
   stepper('gpSpread', () => [5, 10]);
   stepper('gpTotal', () => [5, 10], 0.5);
   $('#pStat').addEventListener('change', () => $('#pLine')._jumps && $('#pLine')._jumps());
+
+  /* ---------- side menu (desktop) / bottom bar (phone): schedule -> game -> players ---------- */
+  const SUBL = { cmp: 'Team comparison', h2h: 'Past meetings', props: 'Prop check', lineups: 'Lineups' };
+  const TABL = { schedule: 'Schedule', standings: 'Standings', matchup: 'Head to Head', log: 'Player Stats', injuries: 'Injuries' };
+  const abbr = c => (typeof ABR !== 'undefined' && ABR[c]) || c;
+  const curGame = () => D.games.find(g => String(g.code) === String($('#mGame').value));
+  function logSections() {
+    const one = new Set([...document.querySelectorAll('#logTable .pn')].map(x => x.dataset.id)).size === 1 || ($('#lPlayer').value && D.players.some(p => p.name.toLowerCase() === $('#lPlayer').value.trim().toLowerCase()));
+    return [['propBox', 'Prop check'], ['logWrap', one ? 'Game log' : 'Hit rate ranking']];
+  }
+  function renderSide() {
+    const side = $('#side'); if (!side || !D) return;
+    const icon = t => document.querySelector(`.tabs button[data-tab="${t}"] svg`)?.outerHTML || '';
+    const it = (t, kids = '') => `<div class="sd-grp${curTab === t ? ' on' : ''}"><button class="sd-main" data-tab="${t}">${icon(t)}<span>${TABL[t]}</span></button>${kids}</div>`;
+    const kid = (attr, l, on) => `<button class="sd-sub${on ? ' on' : ''}" ${attr}>${esc(l)}</button>`;
+    const confs = [...document.querySelectorAll('#stConf button')];
+    const stand = confs.map(b => kid(`data-c="${b.dataset.c}"`, b.textContent, curTab === 'standings' && b.classList.contains('on'))).join('');
+    const h = state.mHome, a = state.mAway;
+    const msub = (h && a ? `<div class="sd-game" data-tab="matchup">${crest(h)}<b>${esc(abbr(h))}</b><i>vs</i><b>${esc(abbr(a))}</b>${crest(a)}</div>` : '')
+      + SUBS.map(k => kid(`data-s="${k}"`, SUBL[k], curTab === 'matchup' && mSub === k)).join('')
+      + (h && a ? `<div class="sd-pl"><span>Players</span>${[h, a].map(t => `<button data-pt="${esc(t)}" title="${esc(short(t))}">${crest(t)}${esc(abbr(t))}</button>`).join('')}</div>` : '');
+    const who = $('#lPlayer').value.trim(), wp = who && D.players.find(p => p.name.toLowerCase() === who.toLowerCase());
+    const tsel = $('#lTeam').value;
+    const lhead = wp ? `<div class="sd-who">${crest(wp.team)}<b>${esc(wp.name)}</b><i>${wp.pos}</i></div>` : tsel ? `<div class="sd-who">${crest(tsel)}<b>${esc(short(tsel))}</b><i>players</i></div>` : '';
+    const lsub = lhead + logSections().map(([id, l]) => kid(`data-j="${id}"`, l, false)).join('');
+    const logo = document.querySelector('.brand .logo');
+    side.innerHTML = `<div class="sd-brand">${logo ? logo.outerHTML : ''}<div><b>EuroLeague <span>Hub</span></b><small>${esc($('#seasonLine').textContent)}</small></div></div>
+      <nav>${it('schedule')}${it('standings', stand)}${it('matchup', msub)}${it('log', lsub)}${it('injuries')}</nav>`;
+    spy();
+  }
+  function jumpTo(id) { const e = document.getElementById(id); if (e) window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - (innerWidth >= 900 ? 16 : 70), behavior: 'smooth' }); }
+  function spy() { if (curTab !== 'log') return; let cur = null;
+    for (const [id] of logSections()) { const e = document.getElementById(id); if (e && e.getBoundingClientRect().top < 160) cur = id; }
+    document.querySelectorAll('#side [data-j],.pc-jump [data-j]').forEach(b => b.classList.toggle('on', b.dataset.j === cur)); }
+  addEventListener('scroll', spy, { passive: true });
+  function playersOf(team) {
+    state.from = { h: state.mHome, a: state.mAway };
+    $('#lTeam').value = team; $('#lPos').value = ''; $('#lPlayer').value = ''; fillPlayerList();
+    renderLog(); showTab('log');
+  }
+  document.addEventListener('click', e => {
+    const j = e.target.closest('[data-j]');
+    if (j && (j.closest('#side') || j.closest('.pc-jump'))) { if (curTab !== 'log') showTab('log'); setTimeout(() => jumpTo(j.dataset.j), 30); return; }
+    const pt = e.target.closest('[data-pt]'); if (pt && (pt.closest('#side') || pt.closest('.crumb'))) { playersOf(pt.dataset.pt); return; }
+    if (!e.target.closest('#side')) return;
+    const b = e.target.closest('button,[data-tab]'); if (!b) return;
+    if (b.dataset.c) { showTab('standings'); document.querySelector(`#stConf button[data-c="${b.dataset.c}"]`)?.click(); renderSide(); return; }
+    if (b.dataset.s) { showTab('matchup'); showSub(b.dataset.s); return; }
+    if (b.dataset.tab) showTab(b.dataset.tab);
+  });
+  function renderCrumbs() {
+    if (!D) return;
+    const g = curGame(), h = state.mHome, a = state.mAway;
+    $('#mCrumb').innerHTML = `<button data-back="schedule">‹ Schedule</button>${g ? `<span>${'Round ' + g.round}</span>` : ''}${h && a ? `<span class="here">${esc(short(h))} vs ${esc(short(a))}</span>` : ''}`;
+    const f = state.from;
+    $('#lCrumb').innerHTML = f ? `<button data-back="matchup">‹ ${esc(short(f.h))} vs ${esc(short(f.a))} head to head</button><span class="crumb-sw">${[f.h, f.a].map(t => `<button class="crumb-t${$('#lTeam').value === t ? ' on' : ''}" data-pt="${esc(t)}">${crest(t)}${esc(short(t))}</button>`).join('')}</span>` : '';
+    const jb = $('#pcJump');
+    if (jb) jb.innerHTML = logSections().map(([id, l]) => `<button data-j="${id}">${esc(l)}</button>`).join('');
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('.crumb [data-back]'); if (!b) return;
+    if (b.dataset.back === 'matchup' && state.from) setMatchup(state.from.h, state.from.a, (D.games.find(g => !g.played && g.home === state.from.h && g.away === state.from.a) || {}).code);
+    if (b.dataset.back === 'schedule') { const g = curGame(); if (g) { state.round = g.round; $('#roundSel').value = g.round; state.team = ''; renderSchedule(); } }
+    showTab(b.dataset.back); });
+  // keep the menu and breadcrumbs in step with whatever changes
+  const after = f => function () { const r = f.apply(this, arguments); try { renderSide(); renderCrumbs(); } catch (err) { console.error(err); } return r; };
+  showTab = after(showTab); showSub = after(showSub); renderMatchup = after(renderMatchup); renderLog = after(renderLog); renderStandings = after(renderStandings);
+  const _olf = openLogFor;
+  openLogFor = function (id) { if (curTab === 'matchup') state.from = { h: state.mHome, a: state.mAway }; else if (curTab !== 'log') state.from = null; return _olf(id); };
+  document.addEventListener('click', e => { if (e.target.closest('#stConf button')) setTimeout(renderSide, 0); });
 
   // ---------- boot ----------
   fetch('data/hub.json', { cache: 'no-cache' }).then(r => r.json()).then(data => {

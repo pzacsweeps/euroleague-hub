@@ -7,7 +7,7 @@
 <meta name="description" content="EuroLeague schedule, team matchups, defence vs position and every player's game log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612112332">
+<link rel="stylesheet" href="style.css?v=202612140034">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preload" href="assets/wordmark.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -19,7 +19,7 @@
       <span class="brand-bar" aria-hidden="true"></span>
       <div>
         <h1>EUROLEAGUE <em>HUB</em></h1>
-        <div class="brand-tag">Schedule · Matchups · Props · Injuries</div>
+        <div class="brand-tag">Schedule · Head to Head · Props · Injuries</div>
         <p class="sub" id="seasonLine">Loading season…</p>
       </div>
     </div>
@@ -30,12 +30,13 @@
   <nav class="tabs" role="tablist">
       <button role="tab" data-tab="schedule" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Schedule</span></button>
       <button role="tab" data-tab="standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v1a3 3 0 0 1-3 3M7 6H4v1a3 3 0 0 0 3 3"/></svg><span>Standings</span></button>
-      <button role="tab" data-tab="matchup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M11 3l4 4-4 4M20 17H9M13 13l-4 4 4 4"/></svg><span>Matchup</span></button>
+      <button role="tab" data-tab="matchup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M11 3l4 4-4 4M20 17H9M13 13l-4 4 4 4"/></svg><span>Head to Head</span></button>
       <button role="tab" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Player Stats</span></button>
       <button role="tab" data-tab="injuries"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>Injuries</span></button>
     </nav>
 </div></div>
 
+<aside class="sidenav" id="side" aria-label="Sections"></aside>
 <main class="wrap">
   <!-- SCHEDULE -->
   <section id="tab-schedule" class="panel on">
@@ -63,6 +64,7 @@
 
   <!-- MATCHUP -->
   <section id="tab-matchup" class="panel">
+    <div class="crumb" id="mCrumb"></div>
     <div class="bar wrapbar">
       <label class="fld">Game
         <select id="mGame"></select>
@@ -74,7 +76,7 @@
     <div id="mHead" class="mhead"></div>
     <div class="subtabs" role="tablist" id="mSubtabs">
       <button role="tab" data-s="cmp">Team Comparison</button>
-      <button role="tab" data-s="h2h">Head to Head</button>
+      <button role="tab" data-s="h2h">Past Meetings</button>
       <button role="tab" data-s="props">Prop Check</button>
       <button role="tab" data-s="lineups">Lineups</button>
     </div>
@@ -159,6 +161,7 @@
 
   <!-- GAME LOG -->
   <section id="tab-log" class="panel">
+    <div class="crumb" id="lCrumb"></div>
     <div class="bar wrapbar">
       <label class="fld">Team <select id="lTeam"></select></label>
       <label class="fld">Position
@@ -184,7 +187,7 @@
       </span>
     </div>
     <div id="logSummary" class="summary"></div>
-    <div class="tablewrap"><table id="logTable" class="tbl"></table></div>
+    <div class="tablewrap" id="logWrap"><table id="logTable" class="tbl"></table></div>
     <p class="hint" id="logCount"></p>
   </section>
 </main>
@@ -195,6 +198,6 @@
     <span class="unoff">Unofficial fan site, not affiliated with EuroLeague Basketball.</span>
   </div>
 </footer>
-<script src="app.js?v=202612112332"></script>
+<script src="app.js?v=202612140034"></script>
 </body>
 </html>
