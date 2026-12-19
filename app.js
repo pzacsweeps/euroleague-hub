@@ -990,7 +990,7 @@
     const h = state.mHome, a = state.mAway;
     const msub = (h && a ? `<div class="sd-game" data-tab="matchup">${crest(h)}<b>${esc(abbr(h))}</b><i>vs</i><b>${esc(abbr(a))}</b>${crest(a)}</div>` : '')
       + SUBS.map(k => kid(`data-s="${k}"`, SUBL[k], curTab === 'matchup' && mSub === k)).join('')
-      + (h && a ? `<div class="sd-pl"><span>Players</span>${[h, a].map(t => `<button data-pt="${esc(t)}" title="${esc(short(t))}">${crest(t)}${esc(abbr(t))}</button>`).join('')}</div>` : '');
+      + '';
     const who = $('#lPlayer').value.trim(), wp = who && D.players.find(p => p.name.toLowerCase() === who.toLowerCase());
     const tsel = $('#lTeam').value;
     const lhead = wp ? `<div class="sd-who">${crest(wp.team)}<b>${esc(wp.name)}</b><i>${wp.pos}</i></div>` : tsel ? `<div class="sd-who">${crest(tsel)}<b>${esc(short(tsel))}</b><i>players</i></div>` : '';
