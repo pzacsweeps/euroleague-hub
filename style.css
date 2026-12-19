@@ -634,3 +634,42 @@ body{background:radial-gradient(1200px 500px at 70% -10%,color-mix(in srgb,var(-
 .card>.h2:first-child,.card>h2.h2{display:flex;align-items:center;gap:10px}
 .card>h2.h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--acc2,var(--org))}
 .tbl tbody tr:nth-child(even) td{background:rgba(255,255,255,.015)}
+
+/* line picker: quick jumps either side (-10 -5 [ - line + ] +5 +10) */
+.stp-box{flex-direction:row!important;align-items:center;gap:6px;min-width:0!important}
+.stp{max-width:none;width:210px}
+.stp-j{margin-top:0!important;flex-wrap:nowrap!important}
+.stp-j button{flex:none!important;min-width:44px;min-height:42px!important}
+@media (max-width:600px){.stp{width:150px}.stp-b{width:38px!important}.stp-j button{min-width:36px;padding:0 4px;font-size:11.5px!important}.stp-box{gap:4px}}
+
+/* game prop: market pills centred above the line */
+#ms-props .pk-ctl,.hp-ctl{flex-direction:column;align-items:center;gap:14px}
+#ms-props .pk-ctl .fld,.hp-ctl .fld{align-items:center;text-align:center}
+.hp-ctl #hpStats{max-width:100%}
+.pk-log{margin-top:12px;border:1px solid var(--line)!important;border-radius:12px}
+td.lit{color:var(--org2);font-weight:800}
+.gpl td.y{color:var(--soft);font-weight:700} .gpl td.n{color:var(--tough);font-weight:700}
+/* past meetings: "HAP 2 : 0 ZAL" */
+.h2k{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.h2s{font:800 22px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap;display:inline}
+.h2s strong{font-weight:900;color:#fff}
+/* one team at a time */
+.lt-row{display:flex;justify-content:center;margin:0 0 14px}
+.lt-pills button{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.lt-pills button img{width:22px;height:22px;object-fit:contain}
+.dvp-grid.one{grid-template-columns:1fr!important}
+.h2#mVsDef{display:flex;align-items:center;gap:8px}
+.h2#mVsDef img{width:24px;height:24px;object-fit:contain}
+/* player props in Head to Head */
+.hp-card{padding:16px}
+.hp-who{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 14px;padding:12px 14px;border-radius:12px;background:linear-gradient(90deg,var(--orgbg),transparent);border:1px solid var(--line)}
+.hp-who>img{width:40px;height:40px;object-fit:contain}
+.hp-who b{display:block;font:800 24px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.hp-who span{font-size:12.5px;color:var(--mut)}
+.hp-avgs{display:flex;gap:16px;margin-left:auto}
+.hp-avgs b{font:800 20px/1 "Barlow Condensed",sans-serif;display:block}
+.hp-avgs i{font-style:normal;font-size:10.5px;color:var(--mut);letter-spacing:.06em}
+.hp-full{white-space:nowrap}
+#hpPick{padding:12px 16px}
+@media (max-width:600px){.hp-avgs{margin-left:0;width:100%;justify-content:space-between}.h2k{grid-template-columns:1fr!important}}
+@media (max-width:899px){#mSubtabs{z-index:35!important}}

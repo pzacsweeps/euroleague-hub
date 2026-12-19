@@ -257,12 +257,14 @@
         }).join('') + '</tr>').join('') + '</tbody></table></div>';
     };
     $('#mDvp').innerHTML = dvpTable(a, short(h)) + dvpTable(h, short(a));
-    $('#mDvp2').innerHTML = $('#mDvp').innerHTML;   // same tables on the Lineups page
-
-    $('#mDepthHome').innerHTML = depthChart(h);
-    $('#mDepthAway').innerHTML = depthChart(a);
+    if (state.lt !== h && state.lt !== a) state.lt = h;
+    const LT = state.lt, LO = LT === h ? a : h;
+    $('#mLt').innerHTML = PK.pills([[h, `${crest(h, '')}${esc(short(h))}`], [a, `${crest(a, '')}${esc(short(a))}`]], LT, 'lt-pills');
+    $('#mVsDef').innerHTML = `vs ${crest(LO, '')}${esc(short(LO))} defence`;
+    $('#mDvp2').innerHTML = dvpTable(LO, short(LT));
+    $('#mDepthHome').innerHTML = depthChart(LT);
     document.querySelectorAll('.dc .pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
-    renderH2H();
+    renderH2H(); renderHP();
   }
 
   // ---------- DEPTH CHART ----------
@@ -377,7 +379,7 @@
       sc.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderStandings(); }; }
 
   // ---------- MATCHUP SUB-PAGES ----------
-  const SUBS = ['cmp', 'h2h', 'props', 'lineups'];
+  const SUBS = ['cmp', 'h2h', 'props', 'players', 'lineups'];
   let mSub = 'cmp';
   try { mSub = localStorage.getItem('hubMSub') || 'cmp'; } catch (e) {}
   function showSub(v) {
@@ -420,9 +422,9 @@
       const ha = r.filter(x => !x.neutral && x.aH), aw = r.filter(x => !x.neutral && !x.aH), last = r[0];
       const k = (lab, v, sub) => `<div><span>${lab}</span><b>${v}</b><i>${sub}</i></div>`;
       const sA = esc(short(A)), sB = esc(short(B));
-      const kp = `<div class="gpk h2k">${k(sA + ' record', rec(r), `${r.length} meeting${r.length > 1 ? 's' : ''}${h2hOpt.last && all > r.length ? ' of ' + all : ''}`)}${k('At ' + sA, ha.length ? rec(ha) : '–', sA + ' home games')}${k('At ' + sB, aw.length ? rec(aw) : '–', sA + ' away games')}
-        ${k('Avg total', avg('tot').toFixed(1), `${sA} ${avg('af').toFixed(1)} · ${sB} ${avg('bf').toFixed(1)}`)}${k('Avg margin', sgn(+avg('m').toFixed(1)), 'for ' + sA)}
-        ${k('Last meeting', `${last.m > 0 ? sA : sB} ${Math.max(last.af, last.bf)}-${Math.min(last.af, last.bf)}`, `${new Date(last.date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`)}</div>`;
+      const vs = (x, y) => `<bdi class="h2s">${esc(tAb(A))} <strong>${x}</strong> : <strong>${y}</strong> ${esc(tAb(B))}</bdi>`;
+      const wn = a2 => a2.filter(x => x.m > 0).length, ls = a2 => a2.filter(x => x.m < 0).length;
+      const kp = `<div class="gpk h2k">${k('Head to head', vs(wn(r), ls(r)), `${r.length} meeting${r.length > 1 ? 's' : ''}${h2hOpt.last && all > r.length ? ' of ' + all : ''}`)}${k('At ' + sA, ha.length ? vs(wn(ha), ls(ha)) : '–', 'games at ' + sA)}${k('Avg total', avg('tot').toFixed(1), `${sA} ${avg('af').toFixed(1)} · ${sB} ${avg('bf').toFixed(1)}`)}</div>`;
       if (GP.pair !== A + '|' + B) { GP.pair = A + '|' + B; setProjection(); }
       const LA = GP.l.hcp, TL = GP.l.tot;
       const rows = r.map(x => { const hm = x.home, aw = hm === A ? B : A, hw = x.hs > x.as;
@@ -466,13 +468,17 @@
   }
   function gpBlock(t, o) {
     const rows = teamGames(t).map(r => ({ r, v: o.metric(r) }));
-    const head = `<div class="pk-bh">${crest(t, '')}${esc(short(t))} <small>${o.title}</small><span class="ln">${o.chip}</span></div>`;
+    const head = `<div class="pk-bh">${crest(t, '')}${esc(short(t))}<span class="ln">${o.chip}</span></div>`;
     if (!rows.length) return `<div class="pk-block">${head}<p class="pk-empty">No games yet.</p></div>`;
     const ok = x => o.hit(x.v), ven = rows.filter(x => x.r.home === o.isHome);
     const avg = rows.reduce((s, x) => s + x.v, 0) / rows.length;
     const tiles = `<div class="pk-tiles">${PK.tile('All games', rows.filter(ok).length, rows.length)}${PK.tile(o.isHome ? 'Home games' : 'Away games', ven.filter(ok).length, ven.length)}${PK.stat('Season avg', avg.toFixed(1), rows.length + ' games')}</div>`;
     const ch = PK.chart(rows.map(x => ({ v: x.v, hit: ok(x), lab: (x.r.home ? '' : '@') + esc(tAb(x.r.oppCode)), sub: gDate(x.r.g), cls: 'bxl', attrs: `data-g="${esc(x.r.g.code)}" title="Box score"` })), o.line, { lineLab: o.lineLab, title: o.chartT });
-    return `<div class="pk-block">${head}${tiles}${ch}</div>`;
+    const hl = /^[+-]/.test(o.lineLab) ? 'Cover ' + o.lineLab : 'Over ' + o.lineLab;
+    const log = `<div class="tablewrap pk-log"><table class="gpl"><thead><tr><th>Date</th><th class="t">Opponent</th><th>Score</th><th>${o.col}</th><th>${hl}</th></tr></thead><tbody>${rows.slice().reverse().map(x => { const r = x.r, hit = ok(x);
+      return `<tr class="${r.home === o.isHome ? 'venue' : ''} bxr" data-g="${esc(r.g.code)}" title="Box score"><td>${gDate(r.g)}</td><td class="t">${r.home ? 'vs' : '@'} ${crest(r.oppCode)}${esc(short(r.oppCode))}</td>
+        <td><span class="tag ${r.margin > 0 ? 'w' : 'l'}">${r.margin > 0 ? 'W' : 'L'}</span> ${r.own}-${r.opp}</td><td>${o.col === 'Margin' ? sgn(x.v) : x.v}</td><td class="${hit ? 'y' : 'n'}">${hit ? '✓' : '✗'}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<div class="pk-block">${head}${tiles}${ch}${log}</div>`;
   }
   function renderGameProps() {
     const H = state.mHome, W = state.mAway, m = GP.m;
@@ -483,11 +489,11 @@
     $('#gpLineLab').textContent = { hcp: 'Handicap ' + tAb(H), tot: 'Total points', home: tAb(H) + ' points', away: tAb(W) + ' points' }[m];
     const B = (t, o) => gpBlock(t, { isHome: t === H, ...o });
     let out = '';
-    if (m === 'hcp') out = [[H, L], [W, -L]].map(([t, l]) => B(t, { title: 'margin', chip: `${esc(tAb(t))} ${sgn(l)}`, metric: r => r.margin, hit: v => v + l > 0, line: -l, lineLab: sgn(l), chartT: 'Margin' })).join('');
-    else if (m === 'tot') out = [H, W].map(t => B(t, { title: 'game totals', chip: 'o' + L, metric: r => r.total, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Game total' })).join('');
+    if (m === 'hcp') out = [[H, L], [W, -L]].map(([t, l]) => B(t, { col: 'Margin', title: 'margin', chip: `${esc(tAb(t))} ${sgn(l)}`, metric: r => r.margin, hit: v => v + l > 0, line: -l, lineLab: sgn(l), chartT: 'Margin' })).join('');
+    else if (m === 'tot') out = [H, W].map(t => B(t, { col: 'Total', title: 'game totals', chip: 'o' + L, metric: r => r.total, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Game total' })).join('');
     else { const S = m === 'home' ? H : W, O = S === H ? W : H;
-      out = B(S, { title: 'points scored', chip: `${esc(tAb(S))} o${L}`, metric: r => r.own, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Points scored' })
-          + B(O, { title: 'points allowed', chip: 'allows o' + L, metric: r => r.opp, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Points allowed' }); }
+      out = B(S, { col: 'Scored', title: 'points scored', chip: `${esc(tAb(S))} scores o${L}`, metric: r => r.own, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Points scored' })
+          + B(O, { col: 'Allowed', title: 'points allowed', chip: `${esc(tAb(O))} allows o${L}`, metric: r => r.opp, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Points allowed' }); }
     $('#gpOut').innerHTML = out;
   }
   document.addEventListener('click', e => { const b = e.target.closest('#gpMkts button'); if (!b) return; GP.m = b.dataset.v; try { localStorage.setItem('gp.m', GP.m); } catch (err) {} renderGameProps(); });
@@ -784,14 +790,16 @@
     const btn = (t, d) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'stp-b'; b.textContent = t; b.dataset.d = d; b.setAttribute('aria-label', d > 0 ? 'Raise line' : 'Lower line'); return b; };
     const minus = btn('−', -1), plus = btn('+', 1);
     wrap.append(minus, inp, plus);
-    const jw = document.createElement('div'); jw.className = 'stp-j'; box.append(jw);
+    const jn = document.createElement('div'); jn.className = 'stp-j jneg'; box.insertBefore(jn, wrap);
+    const jw = document.createElement('div'); jw.className = 'stp-j jpos'; box.append(jw);
     const cur = () => { const v = parseFloat(live().value); return isNaN(v) ? (min != null ? min : 0.5) : v; };
     const set = v => { if (min != null && v < min) v = min; const el = live(); el.value = halfLine(v);
       el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
-    const draw = () => { const js = jumps ? jumps() : []; jw.hidden = !js.length;
-      jw.innerHTML = js.slice().reverse().map(j => `<button type="button" data-d="${-j}">−${j}</button>`).join('') + js.map(j => `<button type="button" data-d="${j}">+${j}</button>`).join(''); };
+    const draw = () => { const js = jumps ? jumps() : []; jn.hidden = jw.hidden = !js.length;
+      jn.innerHTML = js.slice().reverse().map(j => `<button type="button" data-d="${-j}">−${j}</button>`).join('');
+      jw.innerHTML = js.map(j => `<button type="button" data-d="${j}">+${j}</button>`).join(''); };
     draw(); inp._jumps = draw;
-    jw.addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(cur() + Number(b.dataset.d)); });
+    [jn, jw].forEach(x => x.addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(cur() + Number(b.dataset.d)); }));
     let t = null, n = 0;
     const stop = () => { clearTimeout(t); t = null; };
     const go = d => { set(cur() + d); n++; t = setTimeout(() => go(d), n < 3 ? 380 : n < 10 ? 140 : 60); };
@@ -808,7 +816,7 @@
   stepper('pLine', () => JUMPS[$('#pStat').value] || [], 0.5);
   stepper('gpLine', () => [5, 10]);
   $('#gpLine').addEventListener('input', () => { let v = parseFloat($('#gpLine').value); if (isNaN(v)) return; if (GP.m !== 'hcp' && v < 0.5) { v = 0.5; $('#gpLine').value = v; } GP.l[GP.m] = v; renderGameProps(); if (mSub === 'h2h') renderH2H(); });
-  PK.onN(() => { renderGameProps(); if (curTab === 'log') renderLog(); });
+  PK.onN(() => { renderGameProps(); renderHP(); if (curTab === 'log') renderLog(); });
   $('#pStat').addEventListener('change', () => $('#pLine')._jumps && $('#pLine')._jumps());
 
   /* ---------- player picker: a team's players by position (most minutes first), opens and closes ---------- */
@@ -848,8 +856,63 @@
     $('#lTeam').value = p.team; $('#lPos').value = ''; fillPlayerList(); $('#lPlayer').value = p.name; setLine(); renderLog();
   });
 
+  /* ---------- Head to Head > Player props: the two teams' rosters, one player's prop check and log ---------- */
+  const hp = { team: null, id: null, stat: 'pts', line: NaN };
+  const HPN = { G: 2, F: 2, C: 1 };
+  stepper('hpLine', () => JUMPS[hp.stat] || [], 0.5);
+  $('#hpLine').addEventListener('input', () => { const v = parseFloat($('#hpLine').value); if (isNaN(v)) return; hp.line = toHalf(v); renderHP(); });
+  function hpSuggest(p, k) { if (YESNO[k]) return 0.5; const rs = L.filter(r => r.id === p.id); if (!rs.length) return 0.5;
+    return Math.max(0.5, Math.round(rs.reduce((a, r) => a + sval(r, k), 0) / rs.length - 0.5) + 0.5); }
+  function renderHP() {
+    if (!D || mSub !== 'players' || !$('#hpOut')) return;
+    const H = state.mHome, W = state.mAway; if (!H || !W) return;
+    if (hp.team !== H && hp.team !== W) { hp.team = H; hp.id = null; }
+    const team = hp.team;
+    $('#hpTeam').innerHTML = PK.pills([[H, `${crest(H, '')}${esc(short(H))}`], [W, `${crest(W, '')}${esc(short(W))}`]], team, 'lt-pills');
+    const ps = D.players.filter(p => p.team === team && p.gp > 0 && !p.left);
+    const out = p => INJP[p.id] && INJP[p.id].status === 'Out' ? 1 : 0;
+    if (!ps.some(p => p.id === hp.id)) { const top = ps.slice().sort((a, b) => out(a) - out(b) || b.min - a.min)[0]; hp.id = top ? top.id : null; hp.line = NaN; }
+    const chip = (p, cls = '') => { const ij = INJP[p.id];
+      return `<button class="pchip ${cls}${p.id === hp.id ? ' on' : ''}" data-id="${esc(p.id)}">${esc(p.name)}${ij && ij.status !== 'Ready' ? ` <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</button>`; };
+    $('#hpPick').innerHTML = ['G', 'F', 'C'].map(pos => {
+      const list = ps.filter(p => p.pos === pos).sort((a, b) => out(a) - out(b) || b.min - a.min); if (!list.length) return '';
+      const top = list.slice(0, HPN[pos]), rest = list.slice(HPN[pos]), open = rest.some(p => p.id === hp.id);
+      return `<div class="pick-row"><span class="pick-pos">${pos}</span><div class="pick-list">${top.map(p => chip(p, 'top')).join('')}${rest.length ? `<span class="pick-more"${open ? '' : ' hidden'}>${rest.map(p => chip(p)).join('')}</span>${open ? '' : `<button class="pchip more">+${rest.length} more</button>`}` : ''}</div></div>`;
+    }).join('');
+    const p = D.players.find(x => x.id === hp.id);
+    $('#hpStats').innerHTML = PK.pills(PSTATS, hp.stat);
+    if (!p) { $('#hpOut').innerHTML = '<p class="hint">No players with minutes yet.</p>'; return; }
+    if (isNaN(hp.line)) hp.line = hpSuggest(p, hp.stat);
+    const inp = $('#hpLine'); if (document.activeElement !== inp) inp.value = hp.line; inp._jumps && inp._jumps();
+    const k = hp.stat, line = hp.line, lab = PSTATS.find(x => x[0] === k)[1];
+    const rows = L.filter(r => r.id === p.id).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''));
+    const ok = r => sval(r, k) > line, home = team === H;
+    const ven = rows.filter(r => (r.ha === 'H') === home), n = rows.length;
+    const avg = f => n ? rows.reduce((a, r) => a + (f === 'stat' ? sval(r, k) : r[f]), 0) / n : 0;
+    const ij = INJP[p.id];
+    const headr = `<div class="hp-who">${crest(p.team, '')}<div><b>${esc(p.name)}</b><span>${esc(short(p.team))} · ${POS[p.pos]}${ij && ij.status !== 'Ready' ? ` · <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</span></div>
+      <div class="hp-avgs">${[['MIN', 'min'], ['PTS', 'pts'], ['REB', 'reb'], ['AST', 'ast'], ['3PM', 'fg3m']].map(([l, f]) => `<div><b>${avg(f).toFixed(1)}</b><i>${l}</i></div>`).join('')}</div>
+      <button class="ghost hp-full" data-id="${esc(p.id)}">Full game log ›</button></div>`;
+    const tiles = `<div class="pk-tiles">${PK.tile('All games', rows.filter(ok).length, n)}${PK.tile(home ? 'Home games' : 'Away games', ven.filter(ok).length, ven.length, home ? 'home in this game' : 'away in this game')}${PK.stat('Season avg', YESNO[k] ? Math.round(avg('stat') * 100) + '%' : avg('stat').toFixed(1), n + ' games')}</div>`;
+    const ch = PK.chart(rows.map(r => ({ v: sval(r, k), hit: ok(r), lab: (r.ha === 'H' ? '' : '@') + esc(tAb(r.opp)), sub: gDate(r), cls: 'bxl', attrs: `data-g="${esc(r.game)}" title="Box score"` })), line, { title: esc(lab), lineLab: '' + line });
+    const extra = ['pts', 'reb', 'ast', 'fg3m'].includes(k) ? null : k;
+    const log = `<div class="tablewrap pk-log"><table class="gpl"><thead><tr><th>Date</th><th class="t">Opponent</th><th>Res</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th>${extra ? `<th>${esc(lab)}</th>` : ''}<th>Over ${line}</th></tr></thead><tbody>${rows.slice().reverse().map(r => { const hit = ok(r);
+      const c = f => `<td class="${f === k || (k === 'pra' && ['pts', 'reb', 'ast'].includes(f)) ? 'lit' : ''}">${r[f] ?? 0}</td>`;
+      return `<tr class="${(r.ha === 'H') === home ? 'venue' : ''} bxr" data-g="${esc(r.game)}" title="Box score"><td>${gDate(r)}</td><td class="t">${r.ha === 'H' ? 'vs' : '@'} ${crest(r.opp)}${esc(short(r.opp))}</td><td><span class="tag ${r.res === 'W' ? 'w' : 'l'}">${r.res || ''}</span></td>
+        <td>${Math.round(r.min)}</td>${c('pts')}${c('reb')}${c('ast')}${c('fg3m')}${extra ? `<td class="lit">${sval(r, k)}</td>` : ''}<td class="${hit ? 'y' : 'n'}">${hit ? '✓' : '✗'}</td></tr>`; }).join('')}</tbody></table></div>`;
+    $('#hpOut').innerHTML = headr + tiles + ch + log;
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('#hpTeam button'); if (t) { hp.team = t.dataset.v; hp.id = null; renderHP(); return; }
+    const m = e.target.closest('#hpPick .pchip.more'); if (m) { m.previousElementSibling.hidden = false; m.remove(); return; }
+    const c = e.target.closest('#hpPick .pchip'); if (c) { hp.id = c.dataset.id; hp.line = NaN; renderHP(); return; }
+    const st = e.target.closest('#hpStats button'); if (st) { hp.stat = st.dataset.v; hp.line = NaN; renderHP(); return; }
+    const f = e.target.closest('.hp-full'); if (f) { openLogFor(f.dataset.id); return; }
+    const lt = e.target.closest('#mLt button'); if (lt) { state.lt = lt.dataset.v; renderMatchup(); }
+  });
+
   /* ---------- side menu (desktop) / bottom bar (phone): schedule -> game -> players ---------- */
-  const SUBL = { cmp: 'Team comparison', h2h: 'Past meetings', props: 'Prop check', lineups: 'Lineups' };
+  const SUBL = { cmp: 'Team comparison', h2h: 'Past meetings', props: 'Prop check', players: 'Player props', lineups: 'Lineups' };
   const TABL = { schedule: 'Schedule', standings: 'Standings', matchup: 'Head to Head', log: 'Player Stats', injuries: 'Injuries' };
   const abbr = c => (typeof ABR !== 'undefined' && ABR[c]) || c;
   const curGame = () => D.games.find(g => String(g.code) === String($('#mGame').value));
@@ -882,11 +945,7 @@
     for (const [id] of logSections()) { const e = document.getElementById(id); if (e && e.getBoundingClientRect().top < 160) cur = id; }
     document.querySelectorAll('#side [data-j],.pc-jump [data-j]').forEach(b => b.classList.toggle('on', b.dataset.j === cur)); }
   addEventListener('scroll', spy, { passive: true });
-  function playersOf(team) {
-    state.from = { h: state.mHome, a: state.mAway };
-    $('#lTeam').value = team; $('#lPos').value = ''; $('#lPlayer').value = ''; fillPlayerList();
-    renderLog(); showTab('log');
-  }
+  function playersOf(team) { hp.team = team; hp.id = null; showTab('matchup'); showSub('players'); window.scrollTo({ top: 0 }); }
   document.addEventListener('click', e => {
     const j = e.target.closest('[data-j]');
     if (j && (j.closest('#side') || j.closest('.pc-jump'))) { if (curTab !== 'log') showTab('log'); setTimeout(() => jumpTo(j.dataset.j), 30); return; }
@@ -912,7 +971,7 @@
     showTab(b.dataset.back); });
   // keep the menu and breadcrumbs in step with whatever changes
   const after = f => function () { const r = f.apply(this, arguments); try { renderSide(); renderCrumbs(); } catch (err) { console.error(err); } return r; };
-  showTab = after(showTab); showSub = after(showSub); renderMatchup = after(renderMatchup); renderLog = after((f => function () { const r = f.apply(this, arguments); renderPick(); return r; })(renderLog)); renderStandings = after(renderStandings);
+  showTab = after(showTab); showSub = after((f => function () { const r = f.apply(this, arguments); renderHP(); return r; })(showSub)); renderMatchup = after(renderMatchup); renderLog = after((f => function () { const r = f.apply(this, arguments); renderPick(); return r; })(renderLog)); renderStandings = after(renderStandings);
   const _olf = openLogFor;
   openLogFor = function (id) { if (curTab === 'matchup') state.from = { h: state.mHome, a: state.mAway }; else if (curTab !== 'log') state.from = null; return _olf(id); };
   document.addEventListener('click', e => { if (e.target.closest('#stConf button')) setTimeout(renderSide, 0); });
