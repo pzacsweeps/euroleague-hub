@@ -7,8 +7,8 @@
 <meta name="description" content="EuroLeague schedule, team matchups, defence vs position and every player's game log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="propkit.css?v=202612190107">
-<link rel="stylesheet" href="style.css?v=202612190107">
+<link rel="stylesheet" href="propkit.css?v=202612190135">
+<link rel="stylesheet" href="style.css?v=202612190135">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preload" href="assets/wordmark.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -33,6 +33,7 @@
       <button role="tab" data-tab="standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v1a3 3 0 0 1-3 3M7 6H4v1a3 3 0 0 0 3 3"/></svg><span>Standings</span></button>
       <button role="tab" data-tab="matchup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M11 3l4 4-4 4M20 17H9M13 13l-4 4 4 4"/></svg><span>Head to Head</span></button>
       <button role="tab" data-tab="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Player Stats</span></button>
+      <button role="tab" data-tab="teams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM3 9h18M9 3v18"/></svg><span>Stats Lab</span></button>
       <button role="tab" data-tab="injuries"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span>Injuries</span></button>
     </nav>
 </div></div>
@@ -67,19 +68,15 @@
   <section id="tab-matchup" class="panel">
     <div class="crumb" id="mCrumb"></div>
     <div class="bar wrapbar">
-      <label class="fld">Game
-        <select id="mGame"></select>
-      </label>
-      <span class="or">or pick any two</span>
-      <label class="fld">Home <select id="mHome"></select></label>
-      <label class="fld">Away <select id="mAway"></select></label>
+      <label class="fld"><span id="mGameLab">Upcoming matchups</span><select id="mGame"></select></label>
+      <select id="mHome" hidden></select><select id="mAway" hidden></select>
     </div>
     <div id="mHead" class="mhead"></div>
     <div class="subtabs" role="tablist" id="mSubtabs">
       <button role="tab" data-s="cmp">Team Comparison</button>
       <button role="tab" data-s="h2h">Past Meetings</button>
       <button role="tab" data-s="props">Prop Check</button>
-      <button role="tab" data-s="players">Player Props</button><button role="tab" data-s="lineups">Lineups</button>
+      <button role="tab" data-s="lineups">Lineups</button><button role="tab" data-s="players">Player Props</button>
     </div>
     <div class="msub" id="ms-cmp">
       <p class="sub-note">Ranks in brackets: 1 = best in the league. Defence vs position: #1 = gives up the most.</p>
@@ -112,14 +109,6 @@
         <div id="gpOut" class="pk-two"></div>
       </div>
     </div>
-    <div class="msub" id="ms-players" hidden>
-      <div id="hpTeam" class="lt-row"></div>
-      <div class="card pick" id="hpPick"></div>
-      <div class="card hp-card">
-        <div class="pk-ctl hp-ctl"><div id="hpStats"></div><label class="fld"><span>Line (over)</span><input id="hpLine" type="number" step="1" min="0.5" inputmode="decimal"></label></div>
-        <div id="hpOut"></div>
-      </div>
-    </div>
     <div class="msub" id="ms-lineups" hidden>
       <div id="mLt" class="lt-row"></div>
       <div class="card" id="mDepthHome"></div>
@@ -133,6 +122,14 @@
         <span><i class="dot mid"></i>Neutral (#7–13)</span>
         <span><i class="dot tough"></i>Tough (#14–17)</span>
         <span><i class="dot vtough"></i>Very tough (#18–20)</span>
+      </div>
+    </div>
+    <div class="msub" id="ms-players" hidden>
+      <div id="hpTeam" class="lt-row"></div>
+      <div class="card pick" id="hpPick"></div>
+      <div class="card hp-card">
+        <div class="pk-ctl hp-ctl"><div id="hpStats"></div><label class="fld"><span>Line (over)</span><input id="hpLine" type="number" step="1" min="0.5" inputmode="decimal"></label></div>
+        <div id="hpOut"></div>
       </div>
     </div>
   </section>
@@ -159,7 +156,19 @@
   </section>
 
   <!-- GAME LOG -->
+  <section id="tab-teams" class="panel">
+    <div class="lab-tabs"><button data-tab="teams" class="on">Team stats</button><button data-tab="log">Player stats</button></div>
+    <h2 class="h2 lab-h">Team stats</h2>
+    <div class="card" id="tsLeague"></div>
+    <div class="card">
+      <div class="ts-head"><h2 class="h2">Compare any two teams</h2>
+        <div class="ts-ctl"><label class="fld">Team A <select id="tsA"></select></label><button class="ghost" id="tsSwap" aria-label="Swap teams">⇄</button><label class="fld">Team B <select id="tsB"></select></label></div></div>
+      <div id="tsCmp"></div>
+    </div>
+  </section>
   <section id="tab-log" class="panel">
+    <div class="lab-tabs"><button data-tab="teams">Team stats</button><button data-tab="log" class="on">Player stats</button></div>
+    <h2 class="h2 lab-h">Player stats</h2>
     <div class="crumb" id="lCrumb"></div>
     <div class="bar wrapbar">
       <select id="lTeam" hidden></select>
@@ -198,7 +207,7 @@
     <span class="unoff">Unofficial fan site, not affiliated with EuroLeague Basketball.</span>
   </div>
 </footer>
-<script src="propkit.js?v=202612190107"></script>
-<script src="app.js?v=202612190107"></script>
+<script src="propkit.js?v=202612190135"></script>
+<script src="app.js?v=202612190135"></script>
 </body>
 </html>

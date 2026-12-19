@@ -673,3 +673,32 @@ td.lit{color:var(--org2);font-weight:800}
 #hpPick{padding:12px 16px}
 @media (max-width:600px){.hp-avgs{margin-left:0;width:100%;justify-content:space-between}.h2k{grid-template-columns:1fr!important}}
 @media (max-width:899px){#mSubtabs{z-index:35!important}}
+
+/* past meetings: team averages under the average total */
+.h2k i:empty{display:none}
+.h2k i .avgs{font:500 13px Inter,sans-serif;color:var(--txt)}
+.h2k i .avgs strong{font-weight:800;color:#fff}
+/* Stats Lab */
+.tabs button[data-tab="log"]{display:none!important}
+.lab-tabs{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:#0b0e14;margin-bottom:10px}
+.lab-tabs button{border:0;background:none;color:var(--mut);font:600 13px Inter,sans-serif;padding:6px 14px;border-radius:999px;cursor:pointer}
+.lab-tabs button.on{background:#fff;color:#0b0d12}
+.lab-h{margin:4px 0 12px}
+@media (min-width:900px){.lab-tabs{display:none}}
+.sd-nest{margin-left:12px}
+.ts-stats{margin:0 0 10px}
+.ts-stats .pk-pills{flex-wrap:wrap;border-radius:14px;width:auto}
+.ts-tbl td,.ts-tbl th{white-space:nowrap}
+.ts-t{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.ts-t img{width:22px;height:22px;object-fit:contain}
+.ts-t a.tml{color:inherit}
+.ts-tbl td.y{color:var(--soft)} .ts-tbl td.n{color:var(--tough)}
+.ts-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.ts-head .h2{margin:0}
+.ts-ctl{display:flex;align-items:flex-end;gap:8px}
+.ts-ctl .fld{margin:0}
+.ts-vs{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:4px 0 16px;font:800 20px "Barlow Condensed",sans-serif;text-transform:uppercase}
+.ts-vs img{width:40px;height:40px;object-fit:contain}
+.ts-vs span{font:500 13px Inter,sans-serif;color:var(--mut);text-transform:none}
+.ts-vs i{font-style:normal;color:var(--org2);margin:0 6px}
+.cmp-wrap{margin-bottom:16px}

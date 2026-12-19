@@ -28,7 +28,7 @@
   // ---------- tabs ----------
   // Each tab switch is a step in the browser history, so Back / Forward move between tabs.
   // Every tab remembers its scroll position for when you come back to it.
-  const TABS = ['schedule', 'standings', 'matchup', 'log', 'injuries'];
+  const TABS = ['schedule', 'standings', 'matchup', 'log', 'injuries', 'teams'];
   const tabScroll = {};
   let curTab = 'schedule';
   try { history.scrollRestoration = 'manual'; } catch (e) {}
@@ -201,7 +201,7 @@
     $('#mGame').innerHTML = Object.keys(byR).sort((a, b) => b - a).map(r =>
       `<optgroup label="Round ${r}">` + byR[r].sort((a, b) => (a.utc || '').localeCompare(b.utc || '')).map(g =>
         `<option value="${g.code}">${esc(short(g.home))} vs ${esc(short(g.away))}${g.played ? ` (${g.hs}-${g.as})` : ''}</option>`).join('') + '</optgroup>').join('') +
-      '<option value="">Any two teams</option>';
+      '';
     $('#mGame').onchange = e => { const g = D.games.find(x => x.code == e.target.value); if (g) setMatchup(g.home, g.away, g.code); };
     $('#mHome').onchange = () => setMatchup($('#mHome').value, $('#mAway').value);
     $('#mAway').onchange = () => setMatchup($('#mHome').value, $('#mAway').value);
@@ -233,10 +233,7 @@
     renderGameProps();
 
     // comparison rows: [key, label, higherIsBetter, suffix]
-    const rows = [['ppg', 'Points', 1], ['oppg', 'Points allowed', 0], ['diff', 'Point diff', 1], ['pace', 'Pace', 1],
-      ['ortg', 'Off. rating', 1], ['drtg', 'Def. rating', 0], ['fgp', 'FG%', 1, '%'], ['tpp', '3PT%', 1, '%'],
-      ['tpm', '3PT made', 1], ['opp_tpp', 'Opp 3PT%', 0, '%'], ['rpg', 'Rebounds', 1], ['orpg', 'Off. rebounds', 1],
-      ['opp_rpg', 'Opp rebounds', 0], ['apg', 'Assists', 1], ['tpg', 'Turnovers', 0], ['spg', 'Steals', 1], ['ftp', 'FT%', 1, '%']];
+    const rows = CMP_ROWS;
     $('#mCompare').innerHTML = rows.map(([k, lab, hib, suf = '']) => {
       const vh = th[k], va = ta[k];
       if (vh == null || va == null) return '';
@@ -263,7 +260,7 @@
     $('#mVsDef').innerHTML = `vs ${crest(LO, '')}${esc(short(LO))} defence`;
     $('#mDvp2').innerHTML = dvpTable(LO, short(LT));
     $('#mDepthHome').innerHTML = depthChart(LT);
-    document.querySelectorAll('.dc .pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
+    document.querySelectorAll('.dc .pn').forEach(n => n.onclick = e => { e.stopPropagation(); const p0 = D.players.find(x => x.id === n.dataset.id); if (p0) hpOpen(p0); });
     renderH2H(); renderHP();
   }
 
@@ -379,7 +376,7 @@
       sc.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderStandings(); }; }
 
   // ---------- MATCHUP SUB-PAGES ----------
-  const SUBS = ['cmp', 'h2h', 'props', 'players', 'lineups'];
+  const SUBS = ['cmp', 'h2h', 'props', 'lineups', 'players'];
   let mSub = 'cmp';
   try { mSub = localStorage.getItem('hubMSub') || 'cmp'; } catch (e) {}
   function showSub(v) {
@@ -414,7 +411,7 @@
       const all = gs.length;
       if (h2hOpt.last) gs = gs.slice(0, h2hOpt.last);
       const sel = `<label class="fld h2h-sel">Meetings <select id="h2hLast">${[[0, 'All since ' + (j ? j.from : curLab)], [10, 'Last 10'], [5, 'Last 5']].map(([v, l]) => `<option value="${v}"${v === h2hOpt.last ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
-      const head = `<div class="h2h-h"><h2 class="h2">${crest(A)}${esc(short(A))} <span class="vsm">vs</span> ${crest(B)}${esc(short(B))}</h2>${sel}</div>`;
+      const head = `<div class="h2h-h"><h2 class="h2">Past meetings</h2>${sel}</div>`;
       if (!gs.length) { el.innerHTML = head + `<div class="empty">${j ? 'No meetings between these teams since ' + j.from + '.' : 'History not available yet.'}</div>`; bind(); return; }
       const r = gs.map(g => { const aH = g.home === A, af = aH ? g.hs : g.as, bf = aH ? g.as : g.hs; return { ...g, aH, af, bf, m: af - bf, tot: g.hs + g.as }; });
       const rec = a => `${a.filter(x => x.m > 0).length}-${a.filter(x => x.m < 0).length}`;
@@ -424,7 +421,7 @@
       const sA = esc(short(A)), sB = esc(short(B));
       const vs = (x, y) => `<bdi class="h2s">${esc(tAb(A))} <strong>${x}</strong> : <strong>${y}</strong> ${esc(tAb(B))}</bdi>`;
       const wn = a2 => a2.filter(x => x.m > 0).length, ls = a2 => a2.filter(x => x.m < 0).length;
-      const kp = `<div class="gpk h2k">${k('Head to head', vs(wn(r), ls(r)), `${r.length} meeting${r.length > 1 ? 's' : ''}${h2hOpt.last && all > r.length ? ' of ' + all : ''}`)}${k('At ' + sA, ha.length ? vs(wn(ha), ls(ha)) : '–', 'games at ' + sA)}${k('Avg total', avg('tot').toFixed(1), `${sA} ${avg('af').toFixed(1)} · ${sB} ${avg('bf').toFixed(1)}`)}</div>`;
+      const kp = `<div class="gpk h2k">${k('Head to head', vs(wn(r), ls(r)), '')}${k('At ' + sA, ha.length ? vs(wn(ha), ls(ha)) : '–', '')}${k('Avg total', avg('tot').toFixed(1), `<bdi class="avgs">${esc(tAb(A))} <strong>${avg('af').toFixed(1)}</strong> · ${esc(tAb(B))} <strong>${avg('bf').toFixed(1)}</strong></bdi>`)}</div>`;
       if (GP.pair !== A + '|' + B) { GP.pair = A + '|' + B; setProjection(); }
       const LA = GP.l.hcp, TL = GP.l.tot;
       const rows = r.map(x => { const hm = x.home, aw = hm === A ? B : A, hw = x.hs > x.as;
@@ -911,15 +908,78 @@
     const lt = e.target.closest('#mLt button'); if (lt) { state.lt = lt.dataset.v; renderMatchup(); }
   });
 
+  /* ---------- STATS LAB: Team stats (league rankings + compare any two teams) ---------- */
+  const CMP_ROWS = [['ppg', 'Points', 1], ['oppg', 'Points allowed', 0], ['diff', 'Point diff', 1], ['pace', 'Pace', 1],
+      ['ortg', 'Off. rating', 1], ['drtg', 'Def. rating', 0], ['fgp', 'FG%', 1, '%'], ['tpp', '3PT%', 1, '%'],
+      ['tpm', '3PT made', 1], ['opp_tpp', 'Opp 3PT%', 0, '%'], ['rpg', 'Rebounds', 1], ['orpg', 'Off. rebounds', 1],
+      ['opp_rpg', 'Opp rebounds', 0], ['apg', 'Assists', 1], ['tpg', 'Turnovers', 0], ['spg', 'Steals', 1], ['ftp', 'FT%', 1, '%']];
+  function cmpBars(h, a) { const th = T[h], ta = T[a]; if (!th || !ta) return '';
+    return CMP_ROWS.map(([k, lab, hib, suf = '']) => {
+      const vh = th[k], va = ta[k];
+      if (vh == null || va == null) return '';
+      const better = vh === va ? 0 : (hib ? vh > va : vh < va) ? -1 : 1;
+      const max = Math.max(Math.abs(vh), Math.abs(va)) || 1;
+      const side = (v, r, cls, b) => `<div class="v ${cls} ${b ? 'better' : ''}"><span class="num">${n1(v)}${suf}<small>(${r ?? '–'})</small></span><span class="trk"><span class="fill" style="width:${Math.max(4, Math.abs(v) / max * 100)}%"></span></span></div>`;
+      return `<div class="cmp">${side(vh, th.rank?.[k], 'l', better === -1)}<div class="lab">${lab}</div>${side(va, ta.rank?.[k], 'r', better === 1)}</div>`;
+    }).join(''); }
+  function dvpTableT(team, vsName) {
+      const dv = D.dvp[team]; if (!dv) return '';
+      return `<div class="dvp"><h3><b>${esc(short(team))}</b> defence · what ${esc(vsName)} can expect</h3>
+        <table class="mini"><thead><tr><th>Pos</th>${STATS4.map(s => `<th>${s[1]}</th>`).join('')}</tr></thead><tbody>` +
+        ['G', 'F', 'C'].map(p => `<tr><td><span class="pos ${p}">${p}</span> ${POS[p]}s</td>` + STATS4.map(([k]) => {
+          const r = dv[p].rank?.[k];
+          return `<td><span class="cell ${rankCls(r)}"><b>${n1(dv[p][k])}</b><i>#${r ?? '–'} · lg ${n1(D.dvpLeague[p][k])}</i></span></td>`;
+        }).join('') + '</tr>').join('') + '</tbody></table></div>';
+    }
+  const ts = { a: null, b: null, sort: 'ppg' };
+  function renderTeams() {
+    if (!D) return;
+    const codes = Object.keys(T).sort((x, y) => short(x).localeCompare(short(y)));
+    if (!$('#tsA').options.length) { const o = codes.map(c => `<option value="${c}">${esc(short(c))}</option>`).join(''); $('#tsA').innerHTML = o; $('#tsB').innerHTML = o; }
+    ts.a ||= state.mHome || codes[0]; ts.b ||= state.mAway || codes[1]; if (ts.a === ts.b) ts.b = codes.find(c => c !== ts.a);
+    $('#tsA').value = ts.a; $('#tsB').value = ts.b;
+    const row = CMP_ROWS.find(r => r[0] === ts.sort) || CMP_ROWS[0], [key, lab, hib, suf = ''] = row;
+    const list = codes.filter(c => T[c][key] != null).sort((x, y) => (T[x].rank?.[key] ?? 99) - (T[y].rank?.[key] ?? 99) || (hib ? T[y][key] - T[x][key] : T[x][key] - T[y][key]));
+    $('#tsLeague').innerHTML = `<h2 class="h2">League rankings</h2><div class="ts-stats">${PK.pills(CMP_ROWS.map(r => [r[0], esc(r[1])]), key, 'sm')}</div>
+      <div class="tablewrap" style="border:0;background:none"><table class="gpl ts-tbl"><thead><tr><th>#</th><th class="t">Team</th><th>${esc(lab)}</th><th>W-L</th><th>Points</th><th>Allowed</th><th>Diff</th></tr></thead><tbody>${list.map((c, i) => { const t = T[c], df = (t.ppg ?? 0) - (t.oppg ?? 0);
+        return `<tr><td><span class="cell ${rankCls(t.rank?.[key])}"><b>${t.rank?.[key] ?? i + 1}</b></span></td><td class="t"><span class="ts-t">${crest(c, '')}<a class="tml" data-t="${esc(c)}">${esc(short(c))}</a></span></td><td><b>${n1(t[key])}${suf}</b></td><td>${t.w}-${t.l}</td><td>${n1(t.ppg)}</td><td>${n1(t.oppg)}</td><td class="${df > 0 ? 'y' : df < 0 ? 'n' : ''}">${df > 0 ? '+' : ''}${n1(df)}</td></tr>`; }).join('')}</tbody></table></div>`;
+    const A = ts.a, B = ts.b;
+    $('#tsCmp').innerHTML = `<div class="ts-vs">${crest(A, '')}<b>${esc(short(A))}</b><span>${T[A].w}-${T[A].l}</span><i>vs</i><span>${T[B].w}-${T[B].l}</span><b>${esc(short(B))}</b>${crest(B, '')}</div>
+      <div class="cmp-wrap">${cmpBars(A, B)}</div><div class="dvp-grid">${dvpTableT(B, short(A))}${dvpTableT(A, short(B))}</div>`;
+  }
+  document.addEventListener('change', e => { if (e.target.id === 'tsA') { ts.a = e.target.value; renderTeams(); } if (e.target.id === 'tsB') { ts.b = e.target.value; renderTeams(); } });
+  document.addEventListener('click', e => {
+    if (e.target.closest('#tsSwap')) { [ts.a, ts.b] = [ts.b, ts.a]; renderTeams(); return; }
+    const sp = e.target.closest('.ts-stats button'); if (sp) { ts.sort = sp.dataset.v; renderTeams(); return; }
+    const lt = e.target.closest('.lab-tabs button'); if (lt) { showTab(lt.dataset.tab); }
+  });
+
+  // a player's name anywhere but Player stats opens Head to Head > Player props for his team's next game
+  function hpOpen(p) {
+    const H = state.mHome, W = state.mAway;
+    if (!(p.team === H || p.team === W)) {
+      const g = nextGameOf(p.team); if (!g) return false;
+      if (typeof closeBox === 'function') closeBox();
+      setMatchup(g.home, g.away, g.code);
+    }
+    hp.team = p.team; hp.id = p.id; hp.line = NaN;
+    showTab('matchup'); showSub('players'); window.scrollTo({ top: 0 });
+    return true;
+  }
+
   /* ---------- side menu (desktop) / bottom bar (phone): schedule -> game -> players ---------- */
   const SUBL = { cmp: 'Team comparison', h2h: 'Past meetings', props: 'Prop check', players: 'Player props', lineups: 'Lineups' };
-  const TABL = { schedule: 'Schedule', standings: 'Standings', matchup: 'Head to Head', log: 'Player Stats', injuries: 'Injuries' };
+  const TABL = { schedule: 'Schedule', standings: 'Standings', matchup: 'Head to Head', log: 'Player Stats', injuries: 'Injuries', teams: 'Stats Lab' };
   const abbr = c => (typeof ABR !== 'undefined' && ABR[c]) || c;
   const curGame = () => D.games.find(g => String(g.code) === String($('#mGame').value));
   function logSections() {
     const one = new Set([...document.querySelectorAll('#logTable .pn')].map(x => x.dataset.id)).size === 1 || ($('#lPlayer').value && D.players.some(p => p.name.toLowerCase() === $('#lPlayer').value.trim().toLowerCase()));
     return [['propBox', 'Prop check'], ['logWrap', one ? 'Game log' : 'Hit rate ranking']];
   }
+  function labGrp(lsub) { const on = curTab === 'teams' || curTab === 'log';
+    const ic = document.querySelector('.tabs button[data-tab="teams"] svg')?.outerHTML || '';
+    return `<div class="sd-grp${on ? ' on' : ''}"><button class="sd-main" data-tab="teams">${ic}<span>Stats Lab</span></button>
+      <button class="sd-sub${curTab === 'teams' ? ' on' : ''}" data-tab="teams">Team stats</button><button class="sd-sub${curTab === 'log' ? ' on' : ''}" data-tab="log">Player stats</button>${curTab === 'log' ? `<div class="sd-nest">${lsub}</div>` : ''}</div>`; }
   function renderSide() {
     const side = $('#side'); if (!side || !D) return;
     const icon = t => document.querySelector(`.tabs button[data-tab="${t}"] svg`)?.outerHTML || '';
@@ -937,7 +997,7 @@
     const lsub = lhead + logSections().map(([id, l]) => kid(`data-j="${id}"`, l, false)).join('');
     const logo = document.querySelector('.brand .logo');
     side.innerHTML = `<div class="sd-brand">${logo ? logo.outerHTML : ''}<div><b>EuroLeague <span>Hub</span></b><small>${esc($('#seasonLine').textContent)}</small></div></div>
-      <nav>${it('schedule')}${it('standings', stand)}${it('matchup', msub)}${it('log', lsub)}${it('injuries')}</nav>`;
+      <nav>${it('schedule')}${it('standings', stand)}${it('matchup', msub)}${labGrp(lsub)}${it('injuries')}</nav>`;
     spy();
   }
   function jumpTo(id) { const e = document.getElementById(id); if (e) window.scrollTo({ top: e.getBoundingClientRect().top + scrollY - (innerWidth >= 900 ? 16 : 70), behavior: 'smooth' }); }
@@ -971,9 +1031,9 @@
     showTab(b.dataset.back); });
   // keep the menu and breadcrumbs in step with whatever changes
   const after = f => function () { const r = f.apply(this, arguments); try { renderSide(); renderCrumbs(); } catch (err) { console.error(err); } return r; };
-  showTab = after(showTab); showSub = after((f => function () { const r = f.apply(this, arguments); renderHP(); return r; })(showSub)); renderMatchup = after(renderMatchup); renderLog = after((f => function () { const r = f.apply(this, arguments); renderPick(); return r; })(renderLog)); renderStandings = after(renderStandings);
+  showTab = after((f => function (n) { const r = f.apply(this, arguments); if (n === 'teams') renderTeams(); document.querySelector('.tabs button[data-tab="teams"]')?.classList.toggle('on', n === 'teams' || n === 'log'); return r; })(showTab)); showSub = after((f => function () { const r = f.apply(this, arguments); renderHP(); return r; })(showSub)); renderMatchup = after(renderMatchup); renderLog = after((f => function () { const r = f.apply(this, arguments); renderPick(); return r; })(renderLog)); renderStandings = after(renderStandings);
   const _olf = openLogFor;
-  openLogFor = function (id) { if (curTab === 'matchup') state.from = { h: state.mHome, a: state.mAway }; else if (curTab !== 'log') state.from = null; return _olf(id); };
+  openLogFor = function (id) { if (curTab !== 'log') { const p0 = D.players.find(x => x.id === id); if (p0 && hpOpen(p0)) return; } if (curTab === 'matchup') state.from = { h: state.mHome, a: state.mAway }; else if (curTab !== 'log') state.from = null; return _olf(id); };
   document.addEventListener('click', e => { if (e.target.closest('#stConf button')) setTimeout(renderSide, 0); });
 
   // ---------- boot ----------
