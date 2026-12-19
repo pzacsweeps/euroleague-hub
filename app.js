@@ -887,16 +887,22 @@
     const ven = rows.filter(r => (r.ha === 'H') === home), n = rows.length;
     const avg = f => n ? rows.reduce((a, r) => a + (f === 'stat' ? sval(r, k) : r[f]), 0) / n : 0;
     const ij = INJP[p.id];
-    const headr = `<div class="hp-who">${crest(p.team, '')}<div><b>${esc(p.name)}</b><span>${esc(short(p.team))} · ${POS[p.pos]}${ij && ij.status !== 'Ready' ? ` · <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</span></div>
-      <div class="hp-avgs">${[['MIN', 'min'], ['PTS', 'pts'], ['REB', 'reb'], ['AST', 'ast'], ['3PM', 'fg3m']].map(([l, f]) => `<div><b>${avg(f).toFixed(1)}</b><i>${l}</i></div>`).join('')}</div>
-      <button class="ghost hp-full" data-id="${esc(p.id)}">Full game log ›</button></div>`;
+    const pc = (m, a2) => { const A2 = rows.reduce((t, r) => t + (r[a2] || 0), 0); return A2 ? (100 * rows.reduce((t, r) => t + (r[m] || 0), 0) / A2).toFixed(1) + '%' : '–'; };
+    const headr = `<div class="hp-who">${crest(p.team, '')}<div><b>${esc(p.name)}</b><span>${esc(short(p.team))} · ${POS[p.pos]}${ij && ij.status !== 'Ready' ? ` · <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</span></div></div>
+      <div class="summary hp-sum">${[['GP', n], ['MIN', avg('min').toFixed(1)], ['PTS', avg('pts').toFixed(1)], ['REB', avg('reb').toFixed(1)], ['AST', avg('ast').toFixed(1)], ['3PM', avg('fg3m').toFixed(1)],
+        ['FG%', pc('fgm', 'fga')], ['3P%', pc('fg3m', 'fg3a')], ['FT%', pc('ftm', 'fta')], ['STL', avg('stl').toFixed(1)], ['BLK', avg('blk').toFixed(1)], ['TOV', avg('tov').toFixed(1)]]
+        .map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
     const tiles = `<div class="pk-tiles">${PK.tile('All games', rows.filter(ok).length, n)}${PK.tile(home ? 'Home games' : 'Away games', ven.filter(ok).length, ven.length, home ? 'home in this game' : 'away in this game')}${PK.stat('Season avg', YESNO[k] ? Math.round(avg('stat') * 100) + '%' : avg('stat').toFixed(1), n + ' games')}</div>`;
     const ch = PK.chart(rows.map(r => ({ v: sval(r, k), hit: ok(r), lab: (r.ha === 'H' ? '' : '@') + esc(tAb(r.opp)), sub: gDate(r), cls: 'bxl', attrs: `data-g="${esc(r.game)}" title="Box score"` })), line, { title: esc(lab), lineLab: '' + line });
-    const extra = ['pts', 'reb', 'ast', 'fg3m'].includes(k) ? null : k;
-    const log = `<div class="tablewrap pk-log"><table class="gpl"><thead><tr><th>Date</th><th class="t">Opponent</th><th>Res</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th>${extra ? `<th>${esc(lab)}</th>` : ''}<th>Over ${line}</th></tr></thead><tbody>${rows.slice().reverse().map(r => { const hit = ok(r);
-      const c = f => `<td class="${f === k || (k === 'pra' && ['pts', 'reb', 'ast'].includes(f)) ? 'lit' : ''}">${r[f] ?? 0}</td>`;
-      return `<tr class="${(r.ha === 'H') === home ? 'venue' : ''} bxr" data-g="${esc(r.game)}" title="Box score"><td>${gDate(r)}</td><td class="t">${r.ha === 'H' ? 'vs' : '@'} ${crest(r.opp)}${esc(short(r.opp))}</td><td><span class="tag ${r.res === 'W' ? 'w' : 'l'}">${r.res || ''}</span></td>
-        <td>${Math.round(r.min)}</td>${c('pts')}${c('reb')}${c('ast')}${c('fg3m')}${extra ? `<td class="lit">${sval(r, k)}</td>` : ''}<td class="${hit ? 'y' : 'n'}">${hit ? '✓' : '✗'}</td></tr>`; }).join('')}</tbody></table></div>`;
+    const LC = COLS.filter(c => !['name', 'pos', 'team'].includes(c[0]));
+    const cls2 = (r, c) => (LIT[k] || [k]).includes(c) ? (ok(r) ? 'hit' : 'miss') : '';
+    const log = `<div class="tablewrap pk-log"><table class="tbl"><thead><tr>${LC.map(([c, lab, cl]) => `<th class="${cl || ''}">${lab}</th>`).join('')}</tr></thead><tbody>${rows.slice().reverse().map(r => '<tr>' + LC.map(([c, , cl]) => {
+      let v = r[c];
+      if (c === 'utc') v = r.utc ? `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</a>` : gDate(r);
+      else if (c === 'opp') v = `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${(r.ha === 'A' ? '@ ' : 'vs ') + esc(short(r.opp))}</a>`;
+      else if (c === 'res') v = `<span class="tag ${(r.res || '').toLowerCase()}">${r.res || ''}</span>`;
+      else if (c === 'min') v = (+v).toFixed(1);
+      return `<td class="${cl || ''} ${cls2(r, c)}">${v ?? 0}</td>`; }).join('') + '</tr>').join('')}</tbody></table></div>`;
     $('#hpOut').innerHTML = headr + tiles + ch + log;
   }
   document.addEventListener('click', e => {

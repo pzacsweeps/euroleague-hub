@@ -703,3 +703,7 @@ td.lit{color:var(--org2);font-weight:800}
 .ts-vs i{font-style:normal;color:var(--org2);margin:0 6px}
 .cmp-wrap{margin-bottom:16px}
 #pStats,#hpStats{min-width:0;max-width:100%;width:100%}
+.hp-sum{margin:0 0 14px}
+
+.pm-match>span,.pm-match>i{vertical-align:middle}
+.pm-match i{display:inline-block;line-height:20px}
