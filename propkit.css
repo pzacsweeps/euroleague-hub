@@ -52,3 +52,10 @@ a.pk-col:hover .pk-bar{filter:brightness(1.2)}
 .pk-ctl .pk-fld{display:flex;flex-direction:column;gap:6px}
 .pk-ctl .pk-fld>label{font:600 11px var(--pk-font,Inter,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--pk-mut,#9aa3b5)}
 @media (max-width:600px){.pk-tiles{gap:6px}.pk-tile{padding:8px}.pk-tile b{font-size:22px}.pk-plot{height:150px}.pk-cols,.pk-labs{gap:3px}.pk-bar b{font-size:11px}.pk-two{grid-template-columns:1fr}}
+
+/* pill rows with arrows */
+.pk-scroller{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.pk-scroller>div{flex:1;min-width:0}
+.pk-scroller .pk-pills{width:auto}
+.pk-arr{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--pk-line,#262b36);background:var(--pk-card,#151922);color:var(--pk-txt,#fff);font:700 20px/1 system-ui;cursor:pointer}
+.pk-arr:hover{background:var(--pk-acc,#3e6fe0);border-color:var(--pk-acc,#3e6fe0);color:var(--pk-acc-ink,#fff)}

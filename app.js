@@ -600,7 +600,7 @@
     $('#lReset').onclick = () => { $('#lTeam').value = ''; $('#lPos').value = ''; $('#lPlayer').value = ''; $('#lLast').value = '0'; fillPlayerList(); renderLog(); };
     $('#pStat').innerHTML = PSTATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
     $('#pStat').onchange = () => { setLine(); renderLog(); }; setLine(); $('#pLine').oninput = renderLog;
-    $('#pStats').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#pStat').value = b.dataset.v; $('#pStat').dispatchEvent(new Event('change')); };
+    $('#pStats').onclick = e => { const b = e.target.closest('.pk-pills button'); if (!b) return; $('#pStat').value = b.dataset.v; $('#pStat').dispatchEvent(new Event('change')); };
     $('#pLine').onchange = () => { const v = parseFloat($('#pLine').value); if (!isNaN(v)) $('#pLine').value = toHalf(v); renderLog(); }; $('#pMin').onchange = renderLog;
     // no player picked: the hit rate ranking; one player picked: his game log (all games are in the box scores)
     renderLog();
@@ -650,7 +650,7 @@
     const ids = new Set(rows.map(r => r.id));
     const single = ids.size === 1 && rows.length;
     $('#pViewWrap').hidden = !!single;
-    $('#pStats').innerHTML = PK.pills(PSTATS, $('#pStat').value);
+    $('#pStats').innerHTML = PK.scroll(PK.pills(PSTATS, $('#pStat').value));
     $('#pDetail').innerHTML = single && exact ? playerDetail(exact) : '';
     let hitKey = $('#pStat').value, line = parseFloat($('#pLine').value);
     if (!isNaN(line)) line = toHalf(line);
@@ -877,7 +877,7 @@
       return `<div class="pick-row"><span class="pick-pos">${pos}</span><div class="pick-list">${top.map(p => chip(p, 'top')).join('')}${rest.length ? `<span class="pick-more"${open ? '' : ' hidden'}>${rest.map(p => chip(p)).join('')}</span>${open ? '' : `<button class="pchip more">+${rest.length} more</button>`}` : ''}</div></div>`;
     }).join('');
     const p = D.players.find(x => x.id === hp.id);
-    $('#hpStats').innerHTML = PK.pills(PSTATS, hp.stat);
+    $('#hpStats').innerHTML = PK.scroll(PK.pills(PSTATS, hp.stat));
     if (!p) { $('#hpOut').innerHTML = '<p class="hint">No players with minutes yet.</p>'; return; }
     if (isNaN(hp.line)) hp.line = hpSuggest(p, hp.stat);
     const inp = $('#hpLine'); if (document.activeElement !== inp) inp.value = hp.line; inp._jumps && inp._jumps();
@@ -903,7 +903,7 @@
     const t = e.target.closest('#hpTeam button'); if (t) { hp.team = t.dataset.v; hp.id = null; renderHP(); return; }
     const m = e.target.closest('#hpPick .pchip.more'); if (m) { m.previousElementSibling.hidden = false; m.remove(); return; }
     const c = e.target.closest('#hpPick .pchip'); if (c) { hp.id = c.dataset.id; hp.line = NaN; renderHP(); return; }
-    const st = e.target.closest('#hpStats button'); if (st) { hp.stat = st.dataset.v; hp.line = NaN; renderHP(); return; }
+    const st = e.target.closest('#hpStats .pk-pills button'); if (st) { hp.stat = st.dataset.v; hp.line = NaN; renderHP(); return; }
     const f = e.target.closest('.hp-full'); if (f) { openLogFor(f.dataset.id); return; }
     const lt = e.target.closest('#mLt button'); if (lt) { state.lt = lt.dataset.v; renderMatchup(); }
   });

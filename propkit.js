@@ -47,11 +47,19 @@
         <div class="pk-ch-f">${dec ? `<b>${hits}/${dec}</b> hit in the last ${r.length}` : ''}<span>avg <b>${fmt(+avg.toFixed(1))}</b></span></div></div>`;
     },
     onN(fn) { subs.push(fn); },
+    // a long pill row with arrows either side to scroll through it
+    scroll(html, cls = '') { return `<div class="pk-scroller ${cls}"><button class="pk-arr l" type="button" aria-label="Scroll left">‹</button><div>${html}</div><button class="pk-arr r" type="button" aria-label="Scroll right">›</button></div>`; },
   };
   document.addEventListener('click', e => {
+    const a = e.target.closest('.pk-arr');
+    if (a) { const row = a.parentNode.querySelector('.pk-pills'); if (row) row.scrollBy({ left: (a.classList.contains('l') ? -1 : 1) * row.clientWidth * 0.8, behavior: 'smooth' }); return; }
     const b = e.target.closest('.pk-n button'); if (!b) return;
     N = +b.dataset.v; try { localStorage.setItem('pk.n', N); } catch (err) {}
     subs.forEach(f => { try { f(); } catch (err) { console.error(err); } });
   });
+  // keep the picked pill of a scrolling row in view whenever a row is drawn
+  const centre = root => root.querySelectorAll && root.querySelectorAll('.pk-scroller .pk-pills').forEach(row => {
+    const on = row.querySelector('.on'); if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2; });
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) centre(n.parentNode || n); }).observe(document.documentElement, { childList: true, subtree: true });
   window.PK = PK;
 })();

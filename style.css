@@ -702,3 +702,4 @@ td.lit{color:var(--org2);font-weight:800}
 .ts-vs span{font:500 13px Inter,sans-serif;color:var(--mut);text-transform:none}
 .ts-vs i{font-style:normal;color:var(--org2);margin:0 6px}
 .cmp-wrap{margin-bottom:16px}
+#pStats,#hpStats{min-width:0;max-width:100%;width:100%}
