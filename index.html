@@ -7,7 +7,8 @@
 <meta name="description" content="EuroLeague schedule, team matchups, defence vs position and every player's game log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612140043">
+<link rel="stylesheet" href="propkit.css?v=202612190043">
+<link rel="stylesheet" href="style.css?v=202612190043">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preload" href="assets/wordmark.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -104,19 +105,11 @@
     <div class="msub" id="ms-props" hidden>
       <div class="card">
         <h2 class="h2">Game prop check</h2>
-        <div class="gp-in">
-          <label class="fld"><span class="flt">Handicap <b id="gpHomeLab"></b></span>
-            <input id="gpSpread" type="number" step="0.5" inputmode="decimal">
-          </label>
-          <label class="fld">Total points
-            <input id="gpTotal" type="number" step="1" min="0.5" inputmode="decimal">
-          </label>
-          <label class="fld">Games
-            <select id="gpLast"><option value="0">Whole season</option><option value="5">Last 5</option><option value="10">Last 10</option></select>
-          </label>
-          <p class="hint gp-proj" id="gpProjTxt"></p>
+        <div class="pk-ctl gp-ctl">
+          <div class="pk-fld"><label>Market</label><div id="gpMkts"></div></div>
+          <label class="fld"><span id="gpLineLab">Line</span><input id="gpLine" type="number" step="0.5" inputmode="decimal"></label>
         </div>
-        <div id="gpOut" class="two gp-two"></div>
+        <div id="gpOut" class="pk-two"></div>
       </div>
     </div>
     <div class="msub" id="ms-lineups" hidden>
@@ -163,7 +156,7 @@
   <section id="tab-log" class="panel">
     <div class="crumb" id="lCrumb"></div>
     <div class="bar wrapbar">
-      <label class="fld">Team <select id="lTeam"></select></label>
+      <select id="lTeam" hidden></select>
       <label class="fld">Position
         <select id="lPos"><option value="">All</option><option value="G">Guard</option><option value="F">Forward</option><option value="C">Center</option></select>
       </label>
@@ -176,10 +169,11 @@
       </label>
       <button class="ghost" id="lReset">Reset</button>
     </div>
+    <div class="pl-teams" id="lTeams"></div>
     <div class="card pick" id="lPick"></div>
     <div id="propBox" class="prop">
       <span class="prop-t">Prop check</span>
-      <select id="pStat"></select>
+      <select id="pStat" hidden></select><div id="pStats"></div>
       <span>over</span>
       <input id="pLine" type="number" step="1" min="0.5" value="9.5" inputmode="decimal">
       <span id="pOut" class="prop-out"></span>
@@ -187,6 +181,7 @@
         <label class="mg-l">Min games <select id="pMin"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="8">8</option></select></label>
       </span>
     </div>
+    <div id="pDetail"></div>
     <div id="logSummary" class="summary"></div>
     <div class="tablewrap" id="logWrap"><table id="logTable" class="tbl"></table></div>
     <p class="hint" id="logCount"></p>
@@ -199,6 +194,7 @@
     <span class="unoff">Unofficial fan site, not affiliated with EuroLeague Basketball.</span>
   </div>
 </footer>
-<script src="app.js?v=202612140043"></script>
+<script src="propkit.js?v=202612190043"></script>
+<script src="app.js?v=202612190043"></script>
 </body>
 </html>

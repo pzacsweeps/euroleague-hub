@@ -205,10 +205,6 @@
     $('#mGame').onchange = e => { const g = D.games.find(x => x.code == e.target.value); if (g) setMatchup(g.home, g.away, g.code); };
     $('#mHome').onchange = () => setMatchup($('#mHome').value, $('#mAway').value);
     $('#mAway').onchange = () => setMatchup($('#mHome').value, $('#mAway').value);
-    $('#gpSpread').oninput = renderGameProps;
-    $('#gpTotal').oninput = renderGameProps;
-    $('#gpTotal').onchange = () => { const v = parseFloat($('#gpTotal').value); if (!isNaN(v)) $('#gpTotal').value = toHalf(v); renderGameProps(); };
-    $('#gpLast').onchange = renderGameProps;
 
     const first = D.games.filter(g => g.round === nr && !g.played).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''))[0]
       || D.games.find(g => g.round === nr);
@@ -233,7 +229,7 @@
       <div class="vs">VS<small>${g ? (g.played ? `Final ${g.hs}-${g.as}` : d ? `${fmtDay(d)}, ${fmtTime(d)}` : '') : 'Custom'}</small>${g ? `<small>Round ${g.round}</small>` : ''}</div>
       <div class="mside">${crest(a, '')}<div class="nm"><a class="tml" data-t="${esc(a)}" title="Schedule & results">${esc(ta.short)}</a></div><div class="rec">${ta.w}-${ta.l} · Away</div>${form(ta)}</div>`;
 
-    setProjection();
+    GP.pair = '';
     renderGameProps();
 
     // comparison rows: [key, label, higherIsBetter, suffix]
@@ -427,10 +423,17 @@
       const kp = `<div class="gpk h2k">${k(sA + ' record', rec(r), `${r.length} meeting${r.length > 1 ? 's' : ''}${h2hOpt.last && all > r.length ? ' of ' + all : ''}`)}${k('At ' + sA, ha.length ? rec(ha) : '–', sA + ' home games')}${k('At ' + sB, aw.length ? rec(aw) : '–', sA + ' away games')}
         ${k('Avg total', avg('tot').toFixed(1), `${sA} ${avg('af').toFixed(1)} · ${sB} ${avg('bf').toFixed(1)}`)}${k('Avg margin', sgn(+avg('m').toFixed(1)), 'for ' + sA)}
         ${k('Last meeting', `${last.m > 0 ? sA : sB} ${Math.max(last.af, last.bf)}-${Math.min(last.af, last.bf)}`, `${new Date(last.date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`)}</div>`;
-      const rows = r.map(x => `<tr class="${x.cur ? 'venue bxr' : ''}"${x.cur ? ` data-g="${esc(x.code)}" title="Box score"` : ''}><td>${esc(x.season)}</td><td class="t">${PHASE[x.phase] || esc(x.phase || '')}</td>
-        <td>${new Date(x.date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</td><td class="t">${x.neutral ? 'Neutral' : (x.aH ? 'vs ' : '@ ') + sB}</td>
-        <td><span class="tag ${x.m > 0 ? 'w' : 'l'}">${x.m > 0 ? 'W' : 'L'}</span> ${x.af}-${x.bf}</td><td class="mg">${sgn(x.m)}</td><td>${x.tot}</td></tr>`).join('');
-      el.innerHTML = head + kp + `<div class="tablewrap" style="border:0;background:none"><table class="gpl"><thead><tr><th>Season</th><th class="t">Stage</th><th>Date</th><th class="t">Venue</th><th>${sA}</th><th class="mg">Margin</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      if (GP.pair !== A + '|' + B) { GP.pair = A + '|' + B; setProjection(); }
+      const LA = GP.l.hcp, TL = GP.l.tot;
+      const rows = r.map(x => { const hm = x.home, aw = hm === A ? B : A, hw = x.hs > x.as;
+        const cA = x.m + LA, cov = cA > 0 ? A : cA < 0 ? B : null, ou = x.tot > TL ? 'Over' : x.tot < TL ? 'Under' : 'Push';
+        return `<tr class="${x.cur ? 'venue bxr' : ''}"${x.cur ? ` data-g="${esc(x.code)}" title="Box score"` : ''}><td>${esc(x.season)}</td><td class="t">${PHASE[x.phase] || esc(x.phase || '')}</td>
+        <td>${new Date(x.date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</td>
+        <td class="t pm-match"><span class="${hw ? 'w' : ''}">${crest(hm, '')}${esc(tAb(hm))}</span><i>${x.neutral ? 'v' : 'vs'}</i><span class="${hw ? '' : 'w'}">${crest(aw, '')}${esc(tAb(aw))}</span></td>
+        <td class="pm-score"><b class="${hw ? 'w' : ''}">${x.hs}</b>–<b class="${hw ? '' : 'w'}">${x.as}</b></td>
+        <td class="t">${cov ? `<span class="cov">${crest(cov, '')}${esc(tAb(cov))} ${sgn(cov === A ? LA : -LA)}</span>` : 'Push'}</td>
+        <td>${x.tot}</td><td>${TL}</td><td class="${ou === 'Over' ? 'y' : ou === 'Under' ? 'n' : ''}">${ou}</td></tr>`; }).join('');
+      el.innerHTML = head + kp + `<div class="tablewrap" style="border:0;background:none"><table class="gpl pm-tbl"><thead><tr><th>Season</th><th class="t">Stage</th><th>Date</th><th class="t">Home vs away</th><th>Score</th><th class="t">Covered (${esc(tAb(A))} ${sgn(LA)})</th><th>Total</th><th>O/U line</th><th>O/U</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       bind();
       function bind() { const s = $('#h2hLast'); if (s) s.onchange = e => { h2hOpt.last = +e.target.value; renderH2H(); }; }
     });
@@ -448,56 +451,46 @@
         return { g, home, own, opp, margin: own - opp, total: g.hs + g.as, oppCode: home ? g.away : g.home };
       });
   }
+  // one market at a time, each with its own line (the defaults come from season scoring; overwrite with your bookie's)
+  const GP = { m: localStorage.getItem('gp.m') || 'hcp', l: {}, pair: '' };
+  const GPM = [['hcp', 'Handicap'], ['tot', 'Total over/under'], ['home', 'Home over/under'], ['away', 'Away over/under']];
+  const gDate = g => typeof dayLab === 'function' ? dayLab(g.round, { day: 'numeric', month: 'short' }) : 'R' + g.round;
+  const tAb = c => (typeof ABR !== 'undefined' && ABR[c]) || c;
   function setProjection() {
     const h = T[state.mHome], a = T[state.mAway];
-    if (!h?.gp || !a?.gp) { $('#gpProjTxt').textContent = ''; return; }
-    // simple projection: average of each side's scoring and the other side's points allowed, +2 home edge
+    GP.l = { hcp: -0.5, tot: 160.5, home: 80.5, away: 79.5 };
+    if (!h?.gp || !a?.gp) return;
     const hp = (h.ppg + a.oppg) / 2 + 1, ap = (a.ppg + h.oppg) / 2 - 1;
     const spread = half(-(hp - ap));
-    $('#gpSpread').value = spread === 0 ? -0.5 : halfLine(spread);
-    $('#gpTotal').value = toHalf(hp + ap);
-    $('#gpProjTxt').textContent = `Hub projection: ${short(state.mHome)} ${hp.toFixed(1)} · ${short(state.mAway)} ${ap.toFixed(1)} (season scoring vs points allowed, 2 pt home edge). Overwrite with your bookie's lines.`;
+    GP.l = { hcp: spread === 0 ? -0.5 : halfLine(spread), tot: toHalf(hp + ap), home: toHalf(hp), away: toHalf(ap) };
+  }
+  function gpBlock(t, o) {
+    const rows = teamGames(t).map(r => ({ r, v: o.metric(r) }));
+    const head = `<div class="pk-bh">${crest(t, '')}${esc(short(t))} <small>${o.title}</small><span class="ln">${o.chip}</span></div>`;
+    if (!rows.length) return `<div class="pk-block">${head}<p class="pk-empty">No games yet.</p></div>`;
+    const ok = x => o.hit(x.v), ven = rows.filter(x => x.r.home === o.isHome);
+    const avg = rows.reduce((s, x) => s + x.v, 0) / rows.length;
+    const tiles = `<div class="pk-tiles">${PK.tile('All games', rows.filter(ok).length, rows.length)}${PK.tile(o.isHome ? 'Home games' : 'Away games', ven.filter(ok).length, ven.length)}${PK.stat('Season avg', avg.toFixed(1), rows.length + ' games')}</div>`;
+    const ch = PK.chart(rows.map(x => ({ v: x.v, hit: ok(x), lab: (x.r.home ? '' : '@') + esc(tAb(x.r.oppCode)), sub: gDate(x.r.g), cls: 'bxl', attrs: `data-g="${esc(x.r.g.code)}" title="Box score"` })), o.line, { lineLab: o.lineLab, title: o.chartT });
+    return `<div class="pk-block">${head}${tiles}${ch}</div>`;
   }
   function renderGameProps() {
-    const h = state.mHome, a = state.mAway;
-    $('#gpHomeLab').textContent = short(h);
-    const sp = parseFloat($('#gpSpread').value), totRaw = parseFloat($('#gpTotal').value), last = +$('#gpLast').value;
-    const tot = isNaN(totRaw) ? NaN : toHalf(totRaw);
-    const block = (t, line, venueHome) => {
-      let gs = teamGames(t);
-      if (last) gs = gs.slice(-last);
-      if (!gs.length) return `<div class="gpt"><div class="gpt-h">${crest(t, '')}${esc(short(t))}</div><p class="hint">No games played yet.</p></div>`;
-      const res = gs.map(x => ({ ...x,
-        cov: isNaN(line) ? null : (x.margin + line > 0 ? 'y' : x.margin + line < 0 ? 'n' : 'p'),
-        ov: isNaN(tot) ? null : (x.total > tot ? 'y' : x.total < tot ? 'n' : 'p') }));
-      const count = (arr, k) => { const dec = arr.filter(r => r[k] && r[k] !== 'p'); const y = dec.filter(r => r[k] === 'y').length; return { y, n: dec.length, pct: dec.length ? Math.round(y / dec.length * 100) : null }; };
-      const all = count(res, 'cov'), ven = count(res.filter(r => r.home === venueHome), 'cov');
-      const oAll = count(res, 'ov'), oVen = count(res.filter(r => r.home === venueHome), 'ov');
-      const avg = k => (res.reduce((s, r) => s + r[k], 0) / res.length);
-      const vlab = venueHome ? 'home' : 'away';
-      const cls = p => p == null ? '' : p >= 60 ? 'good' : p <= 40 ? 'bad' : '';
-      const fmt = c => c.n ? `${c.y}/${c.n}` : '–';
-      const lineTxt = isNaN(line) ? 'no line' : `${sgn(line)}`;
-      const rows = res.slice().reverse().map(r => `<tr class="${r.home === venueHome ? 'venue' : ''} bxr" data-g="${esc(r.g.code)}" title="Box score">
-        <td>R${r.g.round}</td><td class="t">${r.home ? 'vs' : '@'} ${crest(r.oppCode)}${esc(short(r.oppCode))}</td>
-        <td><span class="tag ${r.margin > 0 ? 'w' : 'l'}">${r.margin > 0 ? 'W' : 'L'}</span> ${r.own}-${r.opp}</td>
-        <td class="mg">${sgn(r.margin)}</td>
-        <td class="${r.cov || ''}">${r.cov ? { y: '✓', n: '✗', p: 'P' }[r.cov] : '–'}</td>
-        <td>${r.total}</td>
-        <td class="${r.ov || ''}">${r.ov ? { y: 'O', n: 'U', p: 'P' }[r.ov] : '–'}</td></tr>`).join('');
-      return `<div class="gpt">
-        <div class="gpt-h">${crest(t, '')}${esc(short(t))}<span class="ln">${esc(short(t))} ${lineTxt}</span></div>
-        <div class="gpk">
-          <div><span>Covered ${lineTxt}</span><b class="${cls(all.pct)}">${all.pct ?? '–'}${all.pct != null ? '%' : ''}</b><i>${fmt(all)} · <em>${vlab} ${fmt(ven)}</em></i></div>
-          <div><span>Over ${isNaN(tot) ? '–' : tot}</span><b class="${cls(oAll.pct)}">${oAll.pct ?? '–'}${oAll.pct != null ? '%' : ''}</b><i>${fmt(oAll)} · <em>${vlab} ${fmt(oVen)}</em></i></div>
-          <div><span>Avg margin</span><b>${sgn(avg('margin').toFixed(1))}</b><i>${res.filter(r => r.margin > 0).length}-${res.filter(r => r.margin < 0).length} in these games</i></div>
-          <div><span>Avg total</span><b>${avg('total').toFixed(1)}</b><i>scores ${avg('own').toFixed(1)} · allows ${avg('opp').toFixed(1)}</i></div>
-        </div>
-        <div class="tablewrap" style="border:0;background:none"><table class="gpl"><thead><tr><th>Rd</th><th class="t">Opponent</th><th>Score</th><th class="mg">Margin</th><th>Cover</th><th>Total</th><th>O/U</th></tr></thead><tbody>${rows}</tbody></table></div>
-      </div>`;
-    };
-    $('#gpOut').innerHTML = block(h, sp, true) + block(a, isNaN(sp) ? NaN : -sp, false);
+    const H = state.mHome, W = state.mAway, m = GP.m;
+    if (GP.pair !== H + '|' + W || GP.l[m] == null) { GP.pair = H + '|' + W; setProjection(); }
+    $('#gpMkts').innerHTML = PK.pills(GPM, m);
+    const inp = $('#gpLine'); if (document.activeElement !== inp) inp.value = GP.l[m]; inp._jumps && inp._jumps();
+    const L = parseFloat(inp.value);
+    $('#gpLineLab').textContent = { hcp: 'Handicap ' + tAb(H), tot: 'Total points', home: tAb(H) + ' points', away: tAb(W) + ' points' }[m];
+    const B = (t, o) => gpBlock(t, { isHome: t === H, ...o });
+    let out = '';
+    if (m === 'hcp') out = [[H, L], [W, -L]].map(([t, l]) => B(t, { title: 'margin', chip: `${esc(tAb(t))} ${sgn(l)}`, metric: r => r.margin, hit: v => v + l > 0, line: -l, lineLab: sgn(l), chartT: 'Margin' })).join('');
+    else if (m === 'tot') out = [H, W].map(t => B(t, { title: 'game totals', chip: 'o' + L, metric: r => r.total, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Game total' })).join('');
+    else { const S = m === 'home' ? H : W, O = S === H ? W : H;
+      out = B(S, { title: 'points scored', chip: `${esc(tAb(S))} o${L}`, metric: r => r.own, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Points scored' })
+          + B(O, { title: 'points allowed', chip: 'allows o' + L, metric: r => r.opp, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Points allowed' }); }
+    $('#gpOut').innerHTML = out;
   }
+  document.addEventListener('click', e => { const b = e.target.closest('#gpMkts button'); if (!b) return; GP.m = b.dataset.v; try { localStorage.setItem('gp.m', GP.m); } catch (err) {} renderGameProps(); });
 
   // ---------- INJURIES ----------
   const ST = ['Out', 'Doubtful', 'Uncertain', 'Game-time', 'Ready'];
@@ -604,6 +597,7 @@
     $('#lReset').onclick = () => { $('#lTeam').value = ''; $('#lPos').value = ''; $('#lPlayer').value = ''; $('#lLast').value = '0'; fillPlayerList(); renderLog(); };
     $('#pStat').innerHTML = PSTATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
     $('#pStat').onchange = () => { setLine(); renderLog(); }; setLine(); $('#pLine').oninput = renderLog;
+    $('#pStats').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#pStat').value = b.dataset.v; $('#pStat').dispatchEvent(new Event('change')); };
     $('#pLine').onchange = () => { const v = parseFloat($('#pLine').value); if (!isNaN(v)) $('#pLine').value = toHalf(v); renderLog(); }; $('#pMin').onchange = renderLog;
     // no player picked: the hit rate ranking; one player picked: his game log (all games are in the box scores)
     renderLog();
@@ -617,6 +611,20 @@
     const p = D.players.find(x => x.id === id); if (!p) return;
     $('#lTeam').value = ''; $('#lPos').value = ''; fillPlayerList(); $('#lPlayer').value = p.name;
     setLine(); showTab('log'); renderLog();
+  }
+
+  // one player: hit rate in all games and at the venue of his team's next game, plus the last 5 / 10 chart
+  function playerDetail(p) {
+    const k = $('#pStat').value; let line = parseFloat($('#pLine').value); if (isNaN(line)) return ''; line = toHalf(line);
+    const rows = L.filter(r => r.id === p.id).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''));
+    if (!rows.length) return '';
+    const ok = r => sval(r, k) > line, ng = nextGameOf(p.team), nh = ng ? ng.home === p.team : true;
+    const ven = rows.filter(r => (r.ha === 'H') === nh);
+    const avg = rows.reduce((s, r) => s + sval(r, k), 0) / rows.length;
+    const lab = PSTATS.find(x => x[0] === k)[1];
+    const tiles = `<div class="pk-tiles">${PK.tile('All games', rows.filter(ok).length, rows.length)}${PK.tile(nh ? 'Home games' : 'Away games', ven.filter(ok).length, ven.length, ng ? 'next game ' + (nh ? 'home' : 'away') : '')}${PK.stat('Season avg', YESNO[k] ? Math.round(avg * 100) + '%' : avg.toFixed(1), rows.length + ' games')}</div>`;
+    const ch = PK.chart(rows.map(r => ({ v: sval(r, k), hit: ok(r), lab: (r.ha === 'H' ? '' : '@') + esc(tAb(r.opp)), sub: gDate(r), cls: 'bxl', attrs: `data-g="${esc(r.game)}" title="Box score"` })), line, { title: esc(lab), lineLab: '' + line });
+    return `<div class="card pk-card">${tiles}${ch}</div>`;
   }
 
   const COLS = [['round', 'Rd'], ['utc', 'Date', 't'], ['name', 'Player', 't'], ['pos', 'Pos'], ['team', 'Team', 't'], ['opp', 'Opp', 't'], ['res', 'Res'],
@@ -639,6 +647,8 @@
     const ids = new Set(rows.map(r => r.id));
     const single = ids.size === 1 && rows.length;
     $('#pViewWrap').hidden = !!single;
+    $('#pStats').innerHTML = PK.pills(PSTATS, $('#pStat').value);
+    $('#pDetail').innerHTML = single && exact ? playerDetail(exact) : '';
     let hitKey = $('#pStat').value, line = parseFloat($('#pLine').value);
     if (!isNaN(line)) line = toHalf(line);
     if (!single && state.pView === 'rank') { $('#logSummary').innerHTML = ''; return renderRanking(rows, hitKey, line); }
@@ -655,7 +665,7 @@
       const val = r => sval(r, hitKey);
       if (!isNaN(line)) {
         const hits = rows.filter(r => val(r) > line).length;
-        $('#pOut').innerHTML = `${YESNO[hitKey] ? PSTATS.find(s => s[0] === hitKey)[1] + ' in' : 'Over in'} <b>${hits}/${n}</b> games (${Math.round(hits / n * 100)}%)`;
+        $('#pOut').textContent = hits >= 0 ? '' : '';   // the tiles below show it
       } else $('#pOut').textContent = '';
     } else {
       $('#logSummary').innerHTML = '';
@@ -796,15 +806,21 @@
   // which quick jumps each player stat gets (the − / + buttons always move 1)
   const JUMPS = { pts: [5], pra: [5, 10], reb: [3], ast: [3], fga: [3], fg2a: [3], fgm: [2], fg2m: [2], fg3a: [2], fta: [2], ftm: [2] };
   stepper('pLine', () => JUMPS[$('#pStat').value] || [], 0.5);
-  stepper('gpSpread', () => [5, 10]);
-  stepper('gpTotal', () => [5, 10], 0.5);
+  stepper('gpLine', () => [5, 10]);
+  $('#gpLine').addEventListener('input', () => { let v = parseFloat($('#gpLine').value); if (isNaN(v)) return; if (GP.m !== 'hcp' && v < 0.5) { v = 0.5; $('#gpLine').value = v; } GP.l[GP.m] = v; renderGameProps(); if (mSub === 'h2h') renderH2H(); });
+  PK.onN(() => { renderGameProps(); if (curTab === 'log') renderLog(); });
   $('#pStat').addEventListener('change', () => $('#pLine')._jumps && $('#pLine')._jumps());
 
   /* ---------- player picker: a team's players by position (most minutes first), opens and closes ---------- */
   const PICKN = { G: 2, F: 2, C: 1 };
-  let pickOpen = true;
+  let pickOpen = false;
   function renderPick() {
     const box = $('#lPick'); if (!box || !D) return;
+    { const who0 = $('#lPlayer').value.trim().toLowerCase(), wp0 = who0 && D.players.find(p => p.name.toLowerCase() === who0);
+      const cur = $('#lTeam').value || (wp0 && wp0.team) || '';
+      const codes = Object.keys(T).sort((a, b) => tAb(a).localeCompare(tAb(b)));
+      $('#lTeams').innerHTML = PK.pills([['', 'All'], ...codes.map(c => [c, `${crest(c, '')}${esc(tAb(c))}`])], cur, 'team-pills');
+      const row = $('#lTeams .pk-pills'), on = row && row.querySelector('.on'); if (on) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2; }
     const who = $('#lPlayer').value.trim().toLowerCase(), wp = who && D.players.find(p => p.name.toLowerCase() === who);
     const team = $('#lTeam').value || (wp && wp.team);
     if (!team) { box.hidden = true; return; }
@@ -822,6 +838,8 @@
       }).join('');
   }
   document.addEventListener('click', e => {
+    const tb = e.target.closest('#lTeams button');
+    if (tb) { $('#lTeam').value = tb.dataset.v; $('#lPlayer').value = ''; pickOpen = !!tb.dataset.v; fillPlayerList(); renderLog(); return; }
     const box = e.target.closest('#lPick'); if (!box) return;
     if (e.target.closest('.pick-tg')) { pickOpen = !pickOpen; renderPick(); return; }
     const b = e.target.closest('.pchip'); if (!b) return;

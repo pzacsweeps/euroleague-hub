@@ -605,3 +605,32 @@ a.tml:hover{color:var(--org);border-bottom-color:var(--org)}
 .st-tbl a.tml.nm,.injt-h a.tml{color:inherit;text-decoration:none;cursor:pointer}
 .st-tbl a.tml.nm:hover,.injt-h a.tml:hover{color:var(--org2)}
 @media (min-width:900px){#iTeamChips{flex-wrap:wrap;overflow:visible}}
+
+.st-head{justify-content:flex-start!important;align-items:center;gap:16px 32px}
+
+/* ===== prop checks (PropKit) ===== */
+:root{--pk-card:var(--bg2);--pk-line:var(--line);--pk-mut:var(--mut);--pk-txt:var(--txt);--pk-acc:var(--org);--pk-acc-ink:#fff;--pk-hit:var(--soft);--pk-miss:var(--tough);--pk-pillbg:#0b0e14}
+.gp-ctl{margin-bottom:16px}
+.gp-ctl .fld{margin:0}
+#pStats{flex:1 1 100%;min-width:0;order:5}
+#pDetail .pk-card{padding:14px}
+.prop{row-gap:12px}
+.pl-teams{margin:0 0 12px}
+.team-pills button{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;font-size:13px;font-weight:600}
+.team-pills button img{width:18px;height:18px;object-fit:contain}
+.pm-match{white-space:nowrap}
+.pm-match span{display:inline-flex;align-items:center;gap:5px;color:var(--mut);font-weight:600}
+.pm-match span.w{color:var(--txt);font-weight:800}
+.pm-match img,.pm-tbl .cov img{width:18px;height:18px;object-fit:contain}
+.pm-match i{font-style:normal;color:var(--mut);margin:0 8px;font-size:12px}
+.pm-score b{font-weight:500;color:var(--mut)} .pm-score b.w{font-weight:800;color:var(--txt)}
+.pm-tbl .cov{display:inline-flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}
+.pm-tbl td.y{color:var(--soft);font-weight:700} .pm-tbl td.n{color:var(--tough);font-weight:700}
+
+/* ===== softer, easier-on-the-eye theme ===== */
+:root{--bg:#0d1119;--bg2:#141a25;--card:#171d29;--line:#252c3a;--line2:#313a4c;--txt:#e9ecf2;--mut:#98a2b6;--dim:#687286}
+body{background:radial-gradient(1200px 500px at 70% -10%,color-mix(in srgb,var(--org) 10%,transparent),transparent 70%),var(--bg)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 120px),var(--card);border-color:var(--line);box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 8px 24px rgba(0,0,0,.18)}
+.card>.h2:first-child,.card>h2.h2{display:flex;align-items:center;gap:10px}
+.card>h2.h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--acc2,var(--org))}
+.tbl tbody tr:nth-child(even) td{background:rgba(255,255,255,.015)}
