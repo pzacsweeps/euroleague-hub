@@ -854,7 +854,7 @@
   });
 
   /* ---------- Head to Head > Player props: the two teams' rosters, one player's prop check and log ---------- */
-  const hp = { team: null, id: null, stat: 'pts', line: NaN };
+  const hp = { team: null, id: null, stat: 'pts', line: NaN, open: false };
   const HPN = { G: 2, F: 2, C: 1 };
   stepper('hpLine', () => JUMPS[hp.stat] || [], 0.5);
   $('#hpLine').addEventListener('input', () => { const v = parseFloat($('#hpLine').value); if (isNaN(v)) return; hp.line = toHalf(v); renderHP(); });
@@ -871,14 +871,15 @@
     if (!ps.some(p => p.id === hp.id)) { const top = ps.slice().sort((a, b) => out(a) - out(b) || b.min - a.min)[0]; hp.id = top ? top.id : null; hp.line = NaN; }
     const chip = (p, cls = '') => { const ij = INJP[p.id];
       return `<button class="pchip ${cls}${p.id === hp.id ? ' on' : ''}" data-id="${esc(p.id)}">${esc(p.name)}${ij && ij.status !== 'Ready' ? ` <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</button>`; };
-    $('#hpPick').innerHTML = ['G', 'F', 'C'].map(pos => {
+    $('#hpPick').classList.toggle('shut', !hp.open);
+    $('#hpPick').innerHTML = `<div class="pick-h">${crest(team, '')}<b>${esc(short(team))}</b><button class="pick-tg hp-tg">${hp.open ? 'Hide players ▴' : 'Show players ▾'}</button></div>` + ['G', 'F', 'C'].map(pos => {
       const list = ps.filter(p => p.pos === pos).sort((a, b) => out(a) - out(b) || b.min - a.min); if (!list.length) return '';
       const top = list.slice(0, HPN[pos]), rest = list.slice(HPN[pos]), open = rest.some(p => p.id === hp.id);
       return `<div class="pick-row"><span class="pick-pos">${pos}</span><div class="pick-list">${top.map(p => chip(p, 'top')).join('')}${rest.length ? `<span class="pick-more"${open ? '' : ' hidden'}>${rest.map(p => chip(p)).join('')}</span>${open ? '' : `<button class="pchip more">+${rest.length} more</button>`}` : ''}</div></div>`;
     }).join('');
     const p = D.players.find(x => x.id === hp.id);
     $('#hpStats').innerHTML = PK.scroll(PK.pills(PSTATS, hp.stat));
-    if (!p) { $('#hpOut').innerHTML = '<p class="hint">No players with minutes yet.</p>'; return; }
+    if (!p) { $('#hpHero').innerHTML = ''; $('#hpOut').innerHTML = '<p class="hint">No players with minutes yet.</p>'; return; }
     if (isNaN(hp.line)) hp.line = hpSuggest(p, hp.stat);
     const inp = $('#hpLine'); if (document.activeElement !== inp) inp.value = hp.line; inp._jumps && inp._jumps();
     const k = hp.stat, line = hp.line, lab = PSTATS.find(x => x[0] === k)[1];
@@ -888,7 +889,7 @@
     const avg = f => n ? rows.reduce((a, r) => a + (f === 'stat' ? sval(r, k) : r[f]), 0) / n : 0;
     const ij = INJP[p.id];
     const pc = (m, a2) => { const A2 = rows.reduce((t, r) => t + (r[a2] || 0), 0); return A2 ? (100 * rows.reduce((t, r) => t + (r[m] || 0), 0) / A2).toFixed(1) + '%' : '–'; };
-    const headr = `<div class="hp-who">${crest(p.team, '')}<div><b>${esc(p.name)}</b><span>${esc(short(p.team))} · ${POS[p.pos]}${ij && ij.status !== 'Ready' ? ` · <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</span></div></div>
+    const headr = `<div class="pp-hero">${crest(p.team, '')}<div class="pp-hero-t"><span class="pp-hero-pos">${POS[p.pos]}</span><b>${esc(p.name)}</b><span class="pp-hero-sub">${esc(short(p.team))}${ij && ij.status !== 'Ready' ? ` <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</span></div></div>
       <div class="summary hp-sum">${[['GP', n], ['MIN', avg('min').toFixed(1)], ['PTS', avg('pts').toFixed(1)], ['REB', avg('reb').toFixed(1)], ['AST', avg('ast').toFixed(1)], ['3PM', avg('fg3m').toFixed(1)],
         ['FG%', pc('fgm', 'fga')], ['3P%', pc('fg3m', 'fg3a')], ['FT%', pc('ftm', 'fta')], ['STL', avg('stl').toFixed(1)], ['BLK', avg('blk').toFixed(1)], ['TOV', avg('tov').toFixed(1)]]
         .map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
@@ -903,12 +904,14 @@
       else if (c === 'res') v = `<span class="tag ${(r.res || '').toLowerCase()}">${r.res || ''}</span>`;
       else if (c === 'min') v = (+v).toFixed(1);
       return `<td class="${cl || ''} ${cls2(r, c)}">${v ?? 0}</td>`; }).join('') + '</tr>').join('')}</tbody></table></div>`;
-    $('#hpOut').innerHTML = headr + tiles + ch + log;
+    $('#hpHero').innerHTML = headr;
+    $('#hpOut').innerHTML = tiles + ch + log;
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('#hpTeam button'); if (t) { hp.team = t.dataset.v; hp.id = null; renderHP(); return; }
     const m = e.target.closest('#hpPick .pchip.more'); if (m) { m.previousElementSibling.hidden = false; m.remove(); return; }
-    const c = e.target.closest('#hpPick .pchip'); if (c) { hp.id = c.dataset.id; hp.line = NaN; renderHP(); return; }
+    if (e.target.closest('.hp-tg')) { hp.open = !hp.open; renderHP(); return; }
+    const c = e.target.closest('#hpPick .pchip'); if (c) { hp.id = c.dataset.id; hp.line = NaN; hp.open = false; renderHP(); return; }
     const st = e.target.closest('#hpStats .pk-pills button'); if (st) { hp.stat = st.dataset.v; hp.line = NaN; renderHP(); return; }
     const f = e.target.closest('.hp-full'); if (f) { openLogFor(f.dataset.id); return; }
     const lt = e.target.closest('#mLt button'); if (lt) { state.lt = lt.dataset.v; renderMatchup(); }
