@@ -225,9 +225,9 @@
     const form = t => `<div class="form">${(t.form || []).map(r => `<span class="${r}">${r}</span>`).join('')}</div>`;
     const d = g?.utc ? new Date(g.utc) : null;
     $('#mHead').innerHTML = `
-      <div class="mside">${crest(h, '')}<div class="nm"><a class="tml" data-t="${esc(h)}" title="Schedule & results">${esc(th.short)}</a></div><div class="rec">${th.w}-${th.l} · Home</div>${form(th)}</div>
+      <div class="mside" data-side="${esc(h)}">${crest(h, '')}<div class="nm"><a class="tml" data-t="${esc(h)}" title="Schedule & results">${esc(th.short)}</a></div><div class="rec">${th.w}-${th.l} · Home</div>${form(th)}</div>
       <div class="vs">VS<small>${g ? (g.played ? `Final ${g.hs}-${g.as}` : d ? `${fmtDay(d)}, ${fmtTime(d)}` : '') : 'Custom'}</small>${g ? `<small>Round ${g.round}</small>` : ''}</div>
-      <div class="mside">${crest(a, '')}<div class="nm"><a class="tml" data-t="${esc(a)}" title="Schedule & results">${esc(ta.short)}</a></div><div class="rec">${ta.w}-${ta.l} · Away</div>${form(ta)}</div>`;
+      <div class="mside" data-side="${esc(a)}">${crest(a, '')}<div class="nm"><a class="tml" data-t="${esc(a)}" title="Schedule & results">${esc(ta.short)}</a></div><div class="rec">${ta.w}-${ta.l} · Away</div>${form(ta)}</div>`;
 
     GP.pair = '';
     renderGameProps();
@@ -256,7 +256,7 @@
     $('#mDvp').innerHTML = dvpTable(a, short(h)) + dvpTable(h, short(a));
     if (state.lt !== h && state.lt !== a) state.lt = h;
     const LT = state.lt, LO = LT === h ? a : h;
-    $('#mLt').innerHTML = PK.pills([[h, `${crest(h, '')}${esc(short(h))}`], [a, `${crest(a, '')}${esc(short(a))}`]], LT, 'lt-pills');
+    $('#mLt').innerHTML = ''; headPick();
     $('#mVsDef').innerHTML = `vs ${crest(LO, '')}${esc(short(LO))} defence`;
     $('#mDvp2').innerHTML = dvpTable(LO, short(LT));
     $('#mDepthHome').innerHTML = depthChart(LT);
@@ -865,14 +865,14 @@
     const H = state.mHome, W = state.mAway; if (!H || !W) return;
     if (hp.team !== H && hp.team !== W) { hp.team = H; hp.id = null; }
     const team = hp.team;
-    $('#hpTeam').innerHTML = PK.pills([[H, `${crest(H, '')}${esc(short(H))}`], [W, `${crest(W, '')}${esc(short(W))}`]], team, 'lt-pills');
+    $('#hpTeam').innerHTML = ''; headPick();
     const ps = D.players.filter(p => p.team === team && p.gp > 0 && !p.left);
     const out = p => INJP[p.id] && INJP[p.id].status === 'Out' ? 1 : 0;
     if (!ps.some(p => p.id === hp.id)) { const top = ps.slice().sort((a, b) => out(a) - out(b) || b.min - a.min)[0]; hp.id = top ? top.id : null; hp.line = NaN; }
     const chip = (p, cls = '') => { const ij = INJP[p.id];
       return `<button class="pchip ${cls}${p.id === hp.id ? ' on' : ''}" data-id="${esc(p.id)}">${esc(p.name)}${ij && ij.status !== 'Ready' ? ` <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</button>`; };
     $('#hpPick').classList.toggle('shut', !hp.open);
-    $('#hpPick').innerHTML = `<div class="pick-h">${crest(team, '')}<b>${esc(short(team))}</b><button class="pick-tg hp-tg">${hp.open ? 'Hide players ▴' : 'Show players ▾'}</button></div>` + ['G', 'F', 'C'].map(pos => {
+    $('#hpPick').innerHTML = `<div class="pick-h"><button class="pick-tg hp-tg">${hp.open ? 'Hide players ▴' : 'Show players ▾'}</button></div>` + ['G', 'F', 'C'].map(pos => {
       const list = ps.filter(p => p.pos === pos).sort((a, b) => out(a) - out(b) || b.min - a.min); if (!list.length) return '';
       const top = list.slice(0, HPN[pos]), rest = list.slice(HPN[pos]), open = rest.some(p => p.id === hp.id);
       return `<div class="pick-row"><span class="pick-pos">${pos}</span><div class="pick-list">${top.map(p => chip(p, 'top')).join('')}${rest.length ? `<span class="pick-more"${open ? '' : ' hidden'}>${rest.map(p => chip(p)).join('')}</span>${open ? '' : `<button class="pchip more">+${rest.length} more</button>`}` : ''}</div></div>`;
@@ -976,6 +976,18 @@
     return true;
   }
 
+  // on Lineups and Player props the two halves of the head box pick the team to show
+  function headPick() {
+    const mh = $('#mHead'); if (!mh) return; const on = mSub === 'lineups' || mSub === 'players';
+    const cur = mSub === 'lineups' ? (state.lt || state.mHome) : (hp.team || state.mHome);
+    mh.classList.toggle('pickable', on); mh.querySelectorAll('.mside').forEach(x => x.classList.toggle('sel', on && x.dataset.side === cur));
+  }
+  document.getElementById('mHead').addEventListener('click', e => {
+    const mh = e.target.closest('.mhead.pickable'), sd = e.target.closest('.mside'); if (!mh || !sd) return;
+    e.preventDefault(); e.stopPropagation(); const t = sd.dataset.side;
+    if (mSub === 'lineups') { state.lt = t; renderMatchup(); } else { hp.team = t; hp.id = null; renderHP(); }
+  });
+
   /* ---------- side menu (desktop) / bottom bar (phone): schedule -> game -> players ---------- */
   const SUBL = { cmp: 'Team comparison', h2h: 'Past meetings', props: 'Prop check', players: 'Player props', lineups: 'Lineups' };
   const TABL = { schedule: 'Schedule', standings: 'Standings', matchup: 'Head to Head', log: 'Player Stats', injuries: 'Injuries', teams: 'Stats Lab' };
@@ -1040,7 +1052,7 @@
     showTab(b.dataset.back); });
   // keep the menu and breadcrumbs in step with whatever changes
   const after = f => function () { const r = f.apply(this, arguments); try { renderSide(); renderCrumbs(); } catch (err) { console.error(err); } return r; };
-  showTab = after((f => function (n) { const r = f.apply(this, arguments); if (n === 'teams') renderTeams(); document.querySelector('.tabs button[data-tab="teams"]')?.classList.toggle('on', n === 'teams' || n === 'log'); return r; })(showTab)); showSub = after((f => function () { const r = f.apply(this, arguments); renderHP(); return r; })(showSub)); renderMatchup = after(renderMatchup); renderLog = after((f => function () { const r = f.apply(this, arguments); renderPick(); return r; })(renderLog)); renderStandings = after(renderStandings);
+  showTab = after((f => function (n) { const r = f.apply(this, arguments); if (n === 'teams') renderTeams(); document.querySelector('.tabs button[data-tab="teams"]')?.classList.toggle('on', n === 'teams' || n === 'log'); return r; })(showTab)); showSub = after((f => function () { const r = f.apply(this, arguments); renderHP(); headPick(); return r; })(showSub)); renderMatchup = after(renderMatchup); renderLog = after((f => function () { const r = f.apply(this, arguments); renderPick(); return r; })(renderLog)); renderStandings = after(renderStandings);
   const _olf = openLogFor;
   openLogFor = function (id) { if (curTab !== 'log') { const p0 = D.players.find(x => x.id === id); if (p0 && hpOpen(p0)) return; } if (curTab === 'matchup') state.from = { h: state.mHome, a: state.mAway }; else if (curTab !== 'log') state.from = null; return _olf(id); };
   document.addEventListener('click', e => { if (e.target.closest('#stConf button')) setTimeout(renderSide, 0); });

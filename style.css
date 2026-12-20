@@ -718,3 +718,12 @@ td.lit{color:var(--org2);font-weight:800}
 .pp-hero-pos{align-self:flex-start;font:800 11px Inter,sans-serif;letter-spacing:.08em;color:#fff;background:var(--acc2);border-radius:6px;padding:2px 8px}
 .pp-hero-sub{font:600 13px Inter,sans-serif;color:rgba(255,255,255,.8)}
 @media (max-width:600px){.pp-hero{padding:12px 14px;gap:12px}.pp-hero>img{width:42px;height:42px}}
+/* head box halves as the team switch (Lineups, Player props) */
+#mLt,#hpTeam{display:none!important}
+.mhead.pickable .mside{cursor:pointer;border-radius:12px;padding:8px 10px;transition:background .15s,box-shadow .15s,opacity .15s;opacity:.5}
+.mhead.pickable .mside:hover{opacity:.85;background:rgba(255,255,255,.04)}
+.mhead.pickable .mside.sel{opacity:1;background:var(--orgbg);box-shadow:inset 0 0 0 2px var(--org)}
+.mhead.pickable .mside a.tml{pointer-events:none}
+/* roster bar: only the button, on the right */
+#hpPick .pick-h{justify-content:flex-end}
+#hpPick.shut{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin-bottom:8px}
