@@ -210,3 +210,12 @@ footer,.foot{background:none!important;border-top:1px solid #21262d!important;fo
 .card>.h2,.card>h2.h2{border-bottom:1px solid #30363d;padding-bottom:9px}
 .pp-hero-pos,.pp-hero .pos{background:none!important;color:#f0b429!important;border:1px solid currentColor!important;font:500 12px var(--mono)!important;letter-spacing:0!important;text-transform:none!important;padding:1px 6px!important}
 .form span{font-family:var(--mono)!important;background:none!important;border:1px solid currentColor}
+/* section titles a bit bigger */
+.panel-h h3,.card>.h2,.card>h2.h2,.gpt-h,.pk-bh{font-size:19px!important}
+.pk-bh{font-size:17px!important}
+/* schedule: the head-to-head link is plain text */
+.game .go,.mu-go{border:0!important;padding:0!important;background:none!important;color:#7cb7ff!important}
+.game .go:hover,.mu-go:hover{background:none!important;text-decoration:underline}
+/* player banner on player stats: no coloured band */
+.ph{background:none!important;background-image:none!important;padding:6px 0 14px!important;border-bottom:1px solid #30363d}
+.ph h3{font:700 30px/1.1 var(--font)!important;letter-spacing:-.01em!important;text-transform:none!important}
