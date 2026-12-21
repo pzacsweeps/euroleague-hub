@@ -183,7 +183,7 @@ footer,.foot{background:none!important;border-top:1px solid #21262d!important;fo
 .legend,.st-legend{font:400 12px var(--font)!important;letter-spacing:0!important;text-transform:none!important;color:#8b949e!important}
 .ramp{clip-path:none!important}
 .upd,.chip.upd{background:none!important;font-family:var(--mono)!important}
-.dvp-cell,.cell{background:none!important;border:0!important;border-left:1px solid #21262d!important}
+.dvp-cell{background:none!important;border:0!important;border-left:1px solid #21262d!important}
 .cmp .trk{background:#21262d!important}
 .cmp .fill{background:#59616e!important}
 .cmp .better .fill{background:#f0b429!important}
@@ -229,3 +229,28 @@ footer,.foot{background:none!important;border-top:1px solid #21262d!important;fo
 .pp-ph{align-items:flex-end}
 .pp-ph .statline .kv span:first-child{font:500 12px var(--font)!important;color:#8b949e!important;letter-spacing:.04em}
 .pp-ph{margin-bottom:14px}
+
+/* fewer lines: rows are told apart by a faint stripe, rules only under headers and section titles */
+td,.tbl td,.mini td,.pm td,.gpl td,.st-tbl td,table.st td,table.dc td,.bx-tbl td,.pk-cover td,table.tot td{border-bottom:0!important;border-top:0!important}
+tbody tr:nth-child(even) td,.pk-cover tbody tr:nth-child(even) td{background:rgba(255,255,255,.025)!important}
+tbody tr:hover td,.tbl tr:hover td,tr.bxr:hover td{background:#161b22!important}
+table.tot tbody tr:nth-child(even) td{background:none!important}
+.pk-ctl,.prop-in,.gp-in{border-bottom:0!important;margin-bottom:8px!important}
+.pk-tiles,.kpis,.summary,.hp-sum,.statline,.gpk,.h2k{border-top:0!important;border-bottom:0!important}
+.pk-tile,.kpi,.summary .stat,.hp-sum .stat,.statline .kv,.gpk>div{border-left-color:#21262d!important}
+.pp-next{border-top:0!important}
+.ph{border-bottom:0!important}
+.cmp,.cmp:first-child{border:0!important}
+.panel-h,.card>.h2,.card>h2.h2,.pk-bh{border-bottom-color:#21262d!important}
+th{border-bottom-color:#262c36!important}
+
+/* defence vs position (and rank) cells: a clear five-step scale */
+.cell{border:0!important;box-shadow:none!important;padding:4px 9px!important}
+.cell.vsoft{background:#238636!important}.cell.vsoft b,.cell.vsoft i{color:#fff!important}
+.cell.soft{background:rgba(46,160,67,.22)!important}.cell.soft b{color:#56d364!important}.cell.soft i{color:#9fd8a8!important}
+.cell.tough{background:rgba(248,81,73,.2)!important}.cell.tough b{color:#ff7b72!important}.cell.tough i{color:#f0aaa5!important}
+.cell.vtough{background:#c93c37!important}.cell.vtough b,.cell.vtough i{color:#fff!important}
+.dot{border-radius:0!important;opacity:1!important}
+.dot.vsoft{background:#238636!important}.dot.soft{background:rgba(46,160,67,.45)!important}.dot.mid{background:#30363d!important}
+.dot.tough{background:rgba(248,81,73,.45)!important}.dot.vtough{background:#c93c37!important}
+.edge,.edge.pos,.edge.neg{border:0!important;border-left:3px solid currentColor!important;box-shadow:none!important;outline:0!important}.edge.zero{border-left-color:#30363d!important}
