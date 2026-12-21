@@ -32,7 +32,7 @@ a{color:#7cb7ff}
   .sidenav{width:228px!important;background:#0b0f14!important;border-right:1px solid #262c36!important;padding:18px 0 28px!important}
   .sd-brand{padding:0 18px 16px!important;margin-bottom:12px!important;border-bottom:1px solid #262c36!important}
   .sd-brand{gap:12px!important;align-items:center!important}
-  .sd-brand b{font:700 27px/1 "IBM Plex Sans Condensed",var(--font)!important;letter-spacing:.01em!important;text-transform:uppercase!important;font-style:normal!important}
+  .sd-brand b{font:700 27px/1 "Outfit",var(--font)!important;letter-spacing:-.01em!important;text-transform:none!important;font-style:normal!important}
   .sd-brand b span{font-weight:600!important}
   .sd-brand small{display:block;margin-top:5px!important}
   .sd-brand small{font:400 12px var(--mono)!important;color:#8b949e!important;letter-spacing:.02em}
@@ -259,5 +259,5 @@ th{border-bottom-color:#262c36!important}
 .edge,.edge.pos,.edge.neg{border:0!important;border-left:3px solid currentColor!important;box-shadow:none!important;outline:0!important}.edge.zero{border-left-color:#30363d!important}
 
 /* phone header wordmark in the same face */
-.brand h1,h1{font-family:"IBM Plex Sans Condensed",var(--font)!important;font-weight:700!important;text-transform:uppercase}
+.brand h1,h1{font-family:"Outfit",var(--font)!important;font-weight:700!important;text-transform:none!important;letter-spacing:-.01em!important}
 @media (min-width:900px){.sd-brand b{white-space:normal!important;overflow-wrap:normal}.sd-brand>div{min-width:0}}
