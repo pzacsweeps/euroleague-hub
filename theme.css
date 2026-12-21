@@ -1,0 +1,212 @@
+/* ===== Theme: "pro data terminal". Loaded last, so it sets the look over the older layers:
+   flat dark page, IBM Plex Sans for text and Plex Mono for numbers, no cards, underline tabs, thin rules. ===== */
+:root{
+  /* NFL names */
+  --bg:#0d1117;--surface:#0d1117;--surface-2:#161b22;--line:#21262d;--line-2:#30363d;
+  --fg:#e6edf3;--muted:#8b949e;--navy:#0b0f14;--navy-2:#0b0f14;--gold:#f0b429;--gold-ink:#7cb7ff;
+  --win:#3fb950;--loss:#f85149;
+  --display:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --slant:none;--slant-sm:none;
+  /* basketball names */
+  --bg2:#161b22;--card:#0d1117;--line2:#30363d;--txt:#e6edf3;--mut:#8b949e;--dim:#6e7681;
+  --org:#f0b429;--org2:#7cb7ff;--orgbg:rgba(240,180,41,.10);
+  --soft:#3fb950;--softbg:rgba(63,185,80,.12);--tough:#f85149;--toughbg:rgba(248,81,73,.12);--r:0px;
+  /* shared pieces */
+  --pk-bg:#0d1117;--pk-card:#0d1117;--pk-line:#30363d;--pk-line2:#21262d;--pk-mut:#8b949e;--pk-txt:#e6edf3;
+  --pk-acc:#f0b429;--pk-acc-ink:#0d1117;--pk-hit:#2ea043;--pk-miss:#da3633;--pk-hover:#161b22;
+  --pk-font:"IBM Plex Sans",system-ui,sans-serif;--pk-display:"IBM Plex Sans",system-ui,sans-serif;--pk-mono:"IBM Plex Mono",ui-monospace,monospace;--pk-pillbg:transparent;
+  --stp-line:#30363d;--stp-bg:#0d1117;--stp-fg:#e6edf3;--stp-hov:#161b22;--stp-acc:#f0b429;--stp-mut:#8b949e;
+}
+html,body{background:#0d1117!important;color:#e6edf3;font-family:var(--font);-webkit-font-smoothing:antialiased}
+body::before{background:#0b0f14}
+*:not(img){border-radius:0!important}
+a{color:#7cb7ff}
+::selection{background:rgba(240,180,41,.3)}
+.num,td,.sc,.rk,.edge{font-variant-numeric:tabular-nums}
+
+/* ---- side menu ---- */
+@media (min-width:900px){
+  body{padding-left:228px!important}
+  .sidenav{width:228px!important;background:#0b0f14!important;border-right:1px solid #262c36!important;padding:18px 0 28px!important}
+  .sd-brand{padding:0 18px 16px!important;margin-bottom:12px!important;border-bottom:1px solid #262c36!important}
+  .sd-brand b{font:700 17px var(--font)!important;letter-spacing:0!important;text-transform:none!important;font-style:normal!important}
+  .sd-brand small{font:400 12px var(--mono)!important;color:#8b949e!important;letter-spacing:.02em}
+  .sidenav nav{gap:0!important}
+  .sd-grp,.sd-grp.on{background:none!important;box-shadow:none!important;padding:0!important}
+  .sd-main{font:500 14px var(--font)!important;color:#9aa4b2!important;padding:7px 18px!important;background:none!important;gap:0!important}
+  .sd-main svg{display:none!important}
+  .sd-main:hover{color:#e6edf3!important;background:#161b22!important}
+  .sd-grp.on .sd-main{background:none!important;color:#e6edf3!important;font-weight:600!important}
+  .sd-sub{width:100%!important;margin:0!important;padding:6px 18px 6px 32px!important;border:0!important;box-shadow:inset 2px 0 0 transparent;font:400 13.5px var(--font)!important;color:#9aa4b2!important;background:none!important}
+  .sd-sub:hover{color:#e6edf3!important;background:#161b22!important}
+  .sd-sub.on{color:#e6edf3!important;font-weight:500!important;background:#161b22!important;box-shadow:inset 2px 0 0 #f0b429}
+  .sd-game,.sd-who{margin:8px 18px 4px 32px!important;font:500 13px var(--mono)!important}
+  .sd-nest{border-left:0!important;margin-left:0!important;padding-left:0!important}
+  main.wrap{padding-top:22px!important}
+}
+/* phone: bottom bar and sub-tab strip */
+.tabbar{background:#0b0f14!important;border-color:#262c36!important}
+.tabbar .tabs{background:none!important;box-shadow:none!important}
+.tabbar .tabs button{background:none!important;color:#8b949e!important;font-family:var(--font)!important;font-weight:500!important}
+.tabbar .tabs button.on,.tabbar .tabs button[aria-selected="true"]{color:#e6edf3!important;box-shadow:inset 0 2px 0 #f0b429!important}
+header.top,.top{background:#0b0f14!important;border-bottom:1px solid #262c36!important;backdrop-filter:none!important}
+.brand h1,h1{font-family:var(--font)!important;font-style:normal!important;letter-spacing:0!important}
+
+/* ---- headings ---- */
+.view-head h2,.st-title h2,.h2,.inj-top h2{font:700 28px/1.15 var(--font)!important;letter-spacing:-.01em!important;text-transform:none!important}
+.st-season{font:500 12px var(--mono)!important;color:#8b949e!important;letter-spacing:.04em!important}
+.crumb{font:400 13px var(--font)!important;color:#8b949e!important}
+.crumb button,.crumb>button{background:none!important;border:0!important;padding:0!important;color:#7cb7ff!important;font:400 13px var(--font)!important}
+.crumb button:hover,.crumb>button:hover{text-decoration:underline;background:none!important;color:#b3d4ff!important}
+.crumb span+span::before,.crumb button+span::before,.crumb>span+span::before{content:"/"!important;color:#484f58!important}
+.crumb .here{color:#e6edf3!important;font-weight:500!important}
+
+/* ---- sections: no cards, a title row with a rule ---- */
+.panel,.card,.st-card,.team-card,.injt,.mu-sub>.panel,.msub>.card,.lu-one .lu-vs,.pc-def,.ts-cmp-panel{background:none!important;border:0!important;box-shadow:none!important;background-image:none!important}
+.panel-h,.ts-cmp-panel .panel-h{background:none!important;background-image:none!important;border:0!important;border-bottom:1px solid #30363d!important;padding:0 0 9px!important;margin:0 0 12px!important;box-shadow:none!important}
+.panel-h::after,.panel-h::before{display:none!important}
+.panel-h h3,.card>.h2,.h2,.gpt-h,.dvp h3,.bx-team h3{font:600 16px var(--font)!important;letter-spacing:0!important;text-transform:none!important;color:#e6edf3!important}
+.panel-h h3::before{display:none!important}
+.panel-h .sub,.h2 small{font:400 13px var(--font)!important;color:#8b949e!important;text-transform:none!important}
+.view{gap:26px!important}
+#gp-out,.pp-body,#mpp-log,.pk-log{padding-left:0!important;padding-right:0!important}
+
+/* ---- tables ---- */
+table{font-family:var(--mono)}
+th,.tbl th,.mini th,.pm th,.gpl th,.st-tbl th,table.st th,table.dc th,.bx-tbl th{font:500 12px var(--mono)!important;letter-spacing:.02em!important;text-transform:uppercase!important;color:#8b949e!important;background:none!important;border-bottom:1px solid #30363d!important}
+td,.tbl td,.mini td,.pm td,.gpl td,.st-tbl td,table.st td,table.dc td,.bx-tbl td{font-family:var(--mono);font-size:13.5px;border-bottom:1px solid #21262d!important;background:none}
+tbody tr:nth-child(even) td{background:none!important}
+tbody tr:hover td,.tbl tr:hover td,tr.bxr:hover td,.st-tbl tbody tr:hover td{background:#161b22!important}
+td .nm,td a.tml,td.st-tm,td.t .nm,td .pn,td a.plink,.tbl td.t{font-family:var(--font)}
+td.y,td.hit,.tbl td.hit,.plog td.hit,.gpl .y{color:#3fb950!important;background:none!important;font-weight:600}
+td.n,td.miss,.tbl td.miss,.plog td.miss{color:#f85149!important;background:none!important;font-weight:600}
+tr.venue td,.gpl tr.venue td:first-child{background:none!important;box-shadow:none!important}
+.res-w,.tag.w{color:#3fb950!important}.res-l,.tag.l{color:#f85149!important}
+.tag,.tag.w,.tag.l,.tag.final{background:none!important;border:0!important;padding:0!important;font-family:var(--mono)!important}
+
+/* team abbreviations: plain text next to the logo, no coloured chip */
+.abbr,.abbr.team,.abbr.lg{background:none!important;color:#e6edf3!important;box-shadow:none!important;clip-path:none!important;padding:0!important;min-width:0!important;font:500 13.5px var(--mono)!important;letter-spacing:0!important;margin:0!important}
+.abbr.lg{font:600 18px var(--font)!important}
+
+/* rank chips: a thin colour bar and plain number */
+.rk{background:none!important;font-family:var(--mono)!important;font-weight:500!important}
+.edge{background:none!important;font-family:var(--mono)!important}
+
+/* ---- tabs, segments, pills: text with an underline ---- */
+.seg,.subtabs,.st-tabs,#mSubtabs,#mu-subtabs,.lab-tabs,.pc-jump{background:none!important;border:0!important;box-shadow:none!important;gap:4px 22px!important;padding:0!important}
+.seg button,.subtabs button,.lab-tabs button,.pc-jump button,.pills button,.tabs button{background:none!important;border:0!important;clip-path:none!important;color:#9aa4b2!important;font:500 14px var(--font)!important;letter-spacing:0!important;text-transform:none!important;padding:6px 0 7px!important;box-shadow:inset 0 -2px 0 transparent!important}
+.seg button:hover,.subtabs button:hover,.lab-tabs button:hover,.pills button:hover{color:#e6edf3!important}
+.seg button[aria-pressed="true"],.seg button.on,.subtabs button[aria-selected="true"],.lab-tabs button.on,.pc-jump button.on,.pills button[aria-pressed="true"],.tabs button.on,.tabs button[aria-selected="true"]{color:#e6edf3!important;font-weight:600!important;background:none!important;box-shadow:inset 0 -2px 0 #f0b429!important}
+.st-tabs button[aria-pressed="true"]::after,.st-tabs button::after{display:none!important}
+
+/* chips and pickers: text items, the picked one underlined */
+.chips,.stat-chips,.tchips,.pick-list,.pick-more,.team-pills .pk-pills,.lt-pills{gap:4px 18px!important}
+.chip,.tchip,.pchip,.pick-t,.lt-pills button,.team-pills button,.st-pill.chip{background:none!important;border:0!important;box-shadow:inset 0 -2px 0 transparent!important;color:#9aa4b2!important;font:500 13.5px var(--font)!important;padding:5px 0 6px!important;letter-spacing:0!important;text-transform:none!important}
+.chip:hover,.tchip:hover,.pchip:hover,.pick-t:hover{color:#e6edf3!important;background:none!important}
+.chip.on,.tchip.on,.pchip.on,.pick-t.on,.lt-pills button.on,.team-pills button.on{color:#e6edf3!important;font-weight:600!important;background:none!important;box-shadow:inset 0 -2px 0 #f0b429!important}
+.chip .n,.pchip small{color:#8b949e!important;font-family:var(--mono)!important}
+.stat-chips .chip::before{display:none!important}
+
+/* plain buttons */
+.btn,.ghost,.icon,.run-btn,.bx-foot .btn,.pick-tg,.back-lu,.mu-go,.game .go{background:none!important;border:1px solid #30363d!important;color:#e6edf3!important;clip-path:none!important;font:500 13.5px var(--font)!important;letter-spacing:0!important;text-transform:none!important;box-shadow:none!important}
+.btn:hover,.ghost:hover,.icon:hover,.run-btn:hover,.pick-tg:hover,.back-lu:hover,.mu-go:hover{background:#161b22!important;border-color:#8b949e!important}
+
+/* inputs */
+select,input,input[type=search],input[type=number]{background-color:#0d1117!important;border:1px solid #30363d!important;color:#e6edf3!important;font-family:var(--font)!important;box-shadow:none!important}
+select:focus,input:focus{border-color:#f0b429!important;outline:0!important}
+.field label,.fld,.pk-ctl .pk-fld>label,.prop-in .field label{font:500 12px var(--font)!important;letter-spacing:.04em!important;color:#8b949e!important}
+
+/* line steppers */
+.stp{background:none!important;border:0!important;box-shadow:none!important;gap:6px!important}
+.stp-b,.stp-j button{background:none!important;border:1px solid #30363d!important;color:#e6edf3!important;box-shadow:none!important;font:500 15px var(--mono)!important}
+.stp-b:hover,.stp-j button:hover{background:#161b22!important;border-color:#8b949e!important;color:#e6edf3!important}
+.stp input{background:#0d1117!important;border:1px solid #30363d!important;color:#f0b429!important;font:600 16px var(--mono)!important}
+.stp-box>label,.stp-box .lab{font:500 12px var(--font)!important;color:#8b949e!important}
+
+/* stat figures (kpis, summary tiles): no boxes, thin separators */
+.kpis,.summary,.hp-sum,.statline,.gpk,.h2k{gap:0!important;border-top:1px solid #30363d;border-bottom:1px solid #30363d}
+.kpi,.summary .stat,.hp-sum .stat,.statline .kv,.gpk>div,.h2k .kpi{background:none!important;background-image:none!important;border:0!important;border-left:1px solid #30363d!important;box-shadow:none!important;padding:10px 16px!important}
+.kpi:first-child,.summary .stat:first-child,.hp-sum .stat:first-child,.statline .kv:first-child,.gpk>div:first-child{border-left:0!important;padding-left:0!important}
+.kpi span,.summary .stat span,.hp-sum .stat span,.statline .kv span:first-child{font:500 12px var(--font)!important;letter-spacing:.04em!important;color:#8b949e!important}
+.kpi b,.summary .stat b,.hp-sum .stat b,.statline .kv span:last-child,.gpk b{font:600 22px/1.25 var(--mono)!important;color:#e6edf3!important;letter-spacing:0!important}
+.kpi i{font:400 12px var(--mono)!important;font-style:normal;color:#8b949e!important}
+.kpi.good b{color:#3fb950!important}.kpi.bad b{color:#f85149!important}
+.kpi.good,.kpi.bad{background:none!important}
+
+/* ---- head-to-head header ---- */
+.vs-head,.mhead{background:none!important;background-image:none!important;border:0!important;border-bottom:1px solid #30363d!important;box-shadow:none!important;padding:8px 0 18px!important}
+.vs-head .big,.mside .nm{font:700 26px/1.15 var(--font)!important;letter-spacing:-.01em!important;text-transform:none!important}
+.vs-head .rec,.mside .rec{font:400 13px var(--mono)!important;color:#8b949e!important}
+.vs-head .vs,.vs{font:400 18px var(--font)!important;color:#6e7681!important;background:none!important}
+.vs-head.pickable .side,.mhead.pickable .mside,.mside[data-side]{background:none!important;border:0!important;box-shadow:inset 0 -2px 0 transparent!important}
+.vs-head.pickable .side:hover,.mside[data-side]:hover{background:#161b22!important}
+.vs-head.pickable .side.sel,.mside.sel{background:none!important;box-shadow:inset 0 -2px 0 #f0b429!important}
+
+/* this week's matchups strip (NFL) */
+.wk-games{background:none!important;border:0!important;border-bottom:1px solid #30363d!important;padding:0 0 12px!important;gap:12px!important}
+.wk-games>span:first-child,.wk-lab{background:none!important;color:#8b949e!important;font:600 12px var(--font)!important;letter-spacing:.08em!important;padding:0!important}
+.wk-games .pk-pills{gap:0!important}
+.wk-games .pk-pills button{border-right:1px solid #21262d!important;padding:6px 16px!important;box-shadow:inset 0 -2px 0 transparent!important;font:500 13px var(--mono)!important;color:#9aa4b2!important}
+.wk-games .pk-pills button.on{background:#161b22!important;color:#e6edf3!important;box-shadow:inset 0 -2px 0 #f0b429!important}
+.wk-games .pk-pills button *{font-family:var(--mono)!important}
+
+/* ---- schedule ---- */
+.game,.game.fut,.game.done{background:none!important;background-image:none!important;border:1px solid #21262d!important;border-left:1px solid #21262d!important;box-shadow:none!important}
+.game:hover,.game.fut:hover{background:#161b22!important;border-color:#30363d!important}
+.game .meta,.gmeta{border-bottom:1px solid #21262d!important;font:500 12px var(--mono)!important;letter-spacing:.02em!important;color:#8b949e!important}
+.sc{font:600 22px var(--mono)!important}
+.tm .nm{font-family:var(--font)}
+.day,.day small{font:600 13px var(--font)!important;letter-spacing:.02em!important;text-transform:none!important;color:#8b949e!important}
+
+/* ---- player banner ---- */
+.pp-hero,.hp-who{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;padding:6px 0 14px!important}
+.pp-hero b,.pp-hero h2,.pp-hero .nm,.hp-who b{font-family:var(--font)!important;font-style:normal!important;text-transform:none!important;letter-spacing:-.01em!important}
+.pp-next{background:none!important;border:0!important;border-top:1px solid #30363d!important;padding:12px 0 0!important}
+.pp-next-h b{background:none!important;color:#f0b429!important;font:600 14px var(--font)!important;padding:0!important;text-transform:none!important}
+
+/* injuries: status labels as coloured text */
+.st-pill{background:none!important;border:1px solid currentColor!important;font:500 11.5px var(--mono)!important;letter-spacing:0!important;padding:1px 6px!important}
+.injt-h{background:none!important;border-bottom:1px solid #30363d!important}
+.injr{border-bottom:1px solid #21262d!important;background:none!important}
+
+/* box score overlay */
+.bx{background:#0d1117!important;border:1px solid #30363d!important;box-shadow:0 20px 60px rgba(0,0,0,.6)!important}
+.bx-head,.bx-head2{background:none!important;border-bottom:1px solid #30363d!important}
+.bx-big,.bx-score{font-family:var(--mono)!important}
+
+/* footer */
+footer,.foot{background:none!important;border-top:1px solid #21262d!important;font-family:var(--mono)!important;color:#8b949e!important}
+
+/* legends, ramps, misc */
+.legend,.st-legend{font:400 12px var(--font)!important;letter-spacing:0!important;text-transform:none!important;color:#8b949e!important}
+.ramp{clip-path:none!important}
+.upd,.chip.upd{background:none!important;font-family:var(--mono)!important}
+.dvp-cell,.cell{background:none!important;border:0!important;border-left:1px solid #21262d!important}
+.cmp .trk{background:#21262d!important}
+.cmp .fill{background:#59616e!important}
+.cmp .better .fill{background:#f0b429!important}
+
+/* control bands above prop checks: no tinted band, controls sit on the page */
+.prop-in,.gp-in,#ms-props .gp-in,.pk-ctl{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;padding:4px 0 14px!important;justify-content:flex-start!important;border-bottom:1px solid #30363d!important;margin-bottom:18px!important}
+.pk-ctl .pk-fld,.prop-in .pk-fld{align-items:flex-start!important}
+.pk-log,.tablewrap{border:0!important;background:none!important;box-shadow:none!important}
+/* this week's games as a flat strip */
+.wg-pills{gap:0!important}
+.wg-pills button{background:none!important;border:0!important;border-right:1px solid #21262d!important;padding:6px 16px!important;box-shadow:inset 0 -2px 0 transparent!important;color:#9aa4b2!important}
+.wg-pills button:hover{background:#161b22!important}
+.wg-pills button.on{background:#161b22!important;color:#e6edf3!important;box-shadow:inset 0 -2px 0 #f0b429!important}
+.wg-t{font:500 13px var(--mono)!important}
+.wg-pills small,.wg-pills button.on small{font:400 11.5px var(--mono)!important;color:#8b949e!important}
+.wk-lab{background:none!important;color:#8b949e!important;font:600 12px var(--font)!important;letter-spacing:.08em!important;padding:0!important;text-transform:uppercase}
+.vs-head{padding-top:0!important}
+.pos:not(td):not(th){background:none!important;border:1px solid currentColor!important;font:500 12px var(--mono)!important;padding:1px 6px!important}
+.tabbar .tabs button.on,.tabbar .tabs button[aria-selected="true"]{background:none!important}
+.injt-h{font:600 16px var(--font)!important;letter-spacing:0!important;text-transform:none!important}
+.upd::before{background:none!important;color:#f0b429!important}
+.card{padding:0!important;margin-bottom:26px!important}
+.card>h2.h2::before,.h2::before{display:none!important}
+.card>.h2,.card>h2.h2{border-bottom:1px solid #30363d;padding-bottom:9px}
+.pp-hero-pos,.pp-hero .pos{background:none!important;color:#f0b429!important;border:1px solid currentColor!important;font:500 12px var(--mono)!important;letter-spacing:0!important;text-transform:none!important;padding:1px 6px!important}
+.form span{font-family:var(--mono)!important;background:none!important;border:1px solid currentColor}

@@ -451,6 +451,7 @@
       });
   }
   // one market at a time, each with its own line (the defaults come from season scoring; overwrite with your bookie's)
+  const GPS = [];
   const GP = { m: localStorage.getItem('gp.m') || 'hcp', l: {}, pair: '' };
   const GPM = [['hcp', 'Handicap'], ['tot', 'Total over/under'], ['home', 'Home over/under'], ['away', 'Away over/under']];
   const gDate = g => typeof dayLab === 'function' ? dayLab(g.round, { day: 'numeric', month: 'short' }) : 'R' + g.round;
@@ -465,17 +466,17 @@
   }
   function gpBlock(t, o) {
     const rows = teamGames(t).map(r => ({ r, v: o.metric(r) }));
-    const head = `<div class="pk-bh">${crest(t, '')}${esc(short(t))}<span class="ln">${o.chip}</span></div>`;
+    const head = `<div class="pk-bh">${crest(t, '')}${esc(short(t))} game log</div>`;
     if (!rows.length) return `<div class="pk-block">${head}<p class="pk-empty">No games yet.</p></div>`;
     const ok = x => o.hit(x.v), ven = rows.filter(x => x.r.home === o.isHome);
     const avg = rows.reduce((s, x) => s + x.v, 0) / rows.length;
-    const tiles = `<div class="pk-tiles">${PK.tile('All games', rows.filter(ok).length, rows.length)}${PK.tile(o.isHome ? 'Home games' : 'Away games', ven.filter(ok).length, ven.length)}${PK.stat('Season avg', avg.toFixed(1), rows.length + ' games')}</div>`;
-    const ch = PK.chart(rows.map(x => ({ v: x.v, hit: ok(x), lab: (x.r.home ? '' : '@') + esc(tAb(x.r.oppCode)), sub: gDate(x.r.g), cls: 'bxl', attrs: `data-g="${esc(x.r.g.code)}" title="Box score"` })), o.line, { lineLab: o.lineLab, title: o.chartT });
+    GPS.push({ name: esc(short(t)) + (/points/.test(o.title) ? ` <i>${o.title.replace('points ', '')}</i>` : ''), line: o.lineLab, all: [rows.filter(ok).length, rows.length], ven: [ven.filter(ok).length, ven.length, o.isHome ? 'home' : 'away'],
+      avg: o.col === 'Margin' ? sgn(+avg.toFixed(1)) : avg.toFixed(1), games: rows.map(x => ({ d: x.v - o.line, hit: ok(x) })) });
     const hl = /^[+-]/.test(o.lineLab) ? 'Cover ' + o.lineLab : 'Over ' + o.lineLab;
     const log = `<div class="tablewrap pk-log"><table class="gpl"><thead><tr><th>Date</th><th class="t">Opponent</th><th>Score</th><th>${o.col}</th><th>${hl}</th></tr></thead><tbody>${rows.slice().reverse().map(x => { const r = x.r, hit = ok(x);
       return `<tr class="${r.home === o.isHome ? 'venue' : ''} bxr" data-g="${esc(r.g.code)}" title="Box score"><td>${gDate(r.g)}</td><td class="t">${r.home ? 'vs' : '@'} ${crest(r.oppCode)}${esc(short(r.oppCode))}</td>
         <td><span class="tag ${r.margin > 0 ? 'w' : 'l'}">${r.margin > 0 ? 'W' : 'L'}</span> ${r.own}-${r.opp}</td><td>${o.col === 'Margin' ? sgn(x.v) : x.v}</td><td class="${hit ? 'y' : 'n'}">${hit ? '✓' : '✗'}</td></tr>`; }).join('')}</tbody></table></div>`;
-    return `<div class="pk-block">${head}${tiles}${ch}${log}</div>`;
+    return `<div class="pk-block">${head}${log}</div>`;
   }
   function renderGameProps() {
     const H = state.mHome, W = state.mAway, m = GP.m;
@@ -485,13 +486,13 @@
     const L = parseFloat(inp.value);
     $('#gpLineLab').textContent = { hcp: 'Handicap ' + tAb(H), tot: 'Total points', home: tAb(H) + ' points', away: tAb(W) + ' points' }[m];
     const B = (t, o) => gpBlock(t, { isHome: t === H, ...o });
-    let out = '';
+    let out = ''; GPS.length = 0;
     if (m === 'hcp') out = [[H, L], [W, -L]].map(([t, l]) => B(t, { col: 'Margin', title: 'margin', chip: `${esc(tAb(t))} ${sgn(l)}`, metric: r => r.margin, hit: v => v + l > 0, line: -l, lineLab: sgn(l), chartT: 'Margin' })).join('');
     else if (m === 'tot') out = [H, W].map(t => B(t, { col: 'Total', title: 'game totals', chip: 'o' + L, metric: r => r.total, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Game total' })).join('');
     else { const S = m === 'home' ? H : W, O = S === H ? W : H;
       out = B(S, { col: 'Scored', title: 'points scored', chip: `${esc(tAb(S))} scores o${L}`, metric: r => r.own, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Points scored' })
           + B(O, { col: 'Allowed', title: 'points allowed', chip: `${esc(tAb(O))} allows o${L}`, metric: r => r.opp, hit: v => v > L, line: L, lineLab: '' + L, chartT: 'Points allowed' }); }
-    $('#gpOut').innerHTML = out;
+    $('#gpOut').innerHTML = PK.cover(GPS, { title: m === 'hcp' ? 'Cover rate' : 'Over rate', avgLab: { hcp: 'Avg margin', tot: 'Avg total', home: 'Avg points', away: 'Avg points' }[m] }) + `<div class="pk-two">${out}</div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest('#gpMkts button'); if (!b) return; GP.m = b.dataset.v; try { localStorage.setItem('gp.m', GP.m); } catch (err) {} renderGameProps(); });
 
