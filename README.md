@@ -17,3 +17,6 @@ To switch season, change `EL_SEASON` (default `E2026`) in the script.
 
 ## Injuries
 `scripts/update_injuries.py` reads the [BasketNews injury report](https://basketnews.com/news-212393-euroleague-injury-report-updated-daily.html) and writes `data/injuries.json`. It runs automatically on game days: in the Morning update, and once about 30 minutes before the first tip-off (a quick Tue-Fri afternoon check reads the tip-off time the morning run saved; no extra schedule requests). Logic in `scripts/auto.py`. To run it by hand: Actions tab → **Update injuries** → **Run workflow** (works from the GitHub mobile app too). Injured players are also flagged on the Matchup tab.
+
+## Closing lines
+Past meetings judge every game by its own closing handicap and total. Sources: TK-Problem/Interesting_Sport_Stats (OddsPortal, 2013-14 to 2017-18) and oddsoreven/oddsoreven (Pinnacle close, 2026-27 from round 6; `scripts/update_lines.py` runs with the daily update). Other seasons have no line.

@@ -36,6 +36,10 @@ jobs:
         run: |
           python3 scripts/update_injuries.py
           python3 scripts/auto.py injuries --mark morning
+      - name: Closing lines of the finished games
+        if: steps.check.outputs.stats == 'true' || steps.check.outputs.injuries == 'true'
+        continue-on-error: true
+        run: python3 scripts/update_lines.py
       - name: Commit
         run: |
           git config user.name "euroleague-hub-bot"
