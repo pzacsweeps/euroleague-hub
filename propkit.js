@@ -69,7 +69,7 @@
     versus(A, B, rows, n) {
       const bar = (r, x) => r == null ? '' : `<div><i class="${x.flat ? '' : PK.tier(r, n)}" style="width:${Math.max(3, Math.round((n - r + 1) / n * 100))}%"></i></div>`;
       const lab = (r, x) => r == null ? '' : x.flat ? `<span class="pk-rk">${PK.ord(r)}</span>` : PK.rank(r, n);   // flat: neither good nor bad (pace)
-      return `<table class="pk-vs"><thead><tr><th class="r" colspan="3"><span>${A}</span></th><th></th><th class="l" colspan="3"><span>${B}</span></th></tr></thead><tbody>${rows.map(x =>
+      return `<table class="pk-vs"><thead><tr><th class="r" colspan="3"><span>${A}</span></th><th></th><th class="l" colspan="3"><span>${B}</span></th></tr></thead><tbody>${rows.map(x => x.head ? `<tr class="hd"><td colspan="7">${x.head}</td></tr>` :
         `<tr><td class="v r${x.lead < 0 ? ' lead' : ''}">${x.a}</td><td class="k">${lab(x.ra, x)}</td><td class="b r">${bar(x.ra, x)}</td><td class="lab">${x.lab}</td><td class="b l">${bar(x.rb, x)}</td><td class="k">${lab(x.rb, x)}</td><td class="v l${x.lead > 0 ? ' lead' : ''}">${x.b}</td></tr>`).join('')}</tbody></table>${PK.rankKey(n)}`;
     },
     onN(fn) { subs.push(fn); },

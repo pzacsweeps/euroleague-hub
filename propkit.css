@@ -105,3 +105,7 @@ a.pk-col:hover .pk-bar{filter:brightness(1.15)}
   .pk-vs th,.pk-vs td,.pk-vs tbody td{width:auto!important;padding:8px 2px!important}.pk-vs .b{display:none}
   .pk-vs .v{font-size:14.5px!important}.pk-vs .lab{font-size:12.5px!important;line-height:1.25}
 }
+.pk-vs tr.hd td{text-align:center!important;font:600 14px var(--pk-font,sans-serif)!important;color:var(--pk-acc,#f0b429)!important;padding:20px 8px 8px!important;background:none!important}
+.pk-vs tr.hd:first-child td{padding-top:4px!important}
+@media (max-width:600px){.pk-vs tr.hd{display:block!important;background:none!important}.pk-vs tr.hd td{display:block}}
+.pk-vs .lab{white-space:normal!important}

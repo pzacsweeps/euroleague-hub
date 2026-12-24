@@ -987,7 +987,7 @@
   function headPick() {
     const mh = $('#mHead'); if (!mh) return; const on = mSub === 'lineups' || mSub === 'players';
     const cur = mSub === 'lineups' ? (state.lt || state.mHome) : (hp.team || state.mHome);
-    mh.classList.toggle('pickable', on); mh.querySelectorAll('.mside').forEach(x => { x.classList.toggle('sel', on && x.dataset.side === cur); x.querySelector('.pick-l')?.remove(); if (on) x.insertAdjacentHTML('beforeend', `<span class="pick-l">${x.dataset.side === cur ? 'Selected' : 'Select'}</span>`); });
+    mh.classList.toggle('pickable', on); mh.querySelectorAll('.mside').forEach(x => x.classList.toggle('sel', on && x.dataset.side === cur));
   }
   document.getElementById('mHead').addEventListener('click', e => {
     const mh = e.target.closest('.mhead.pickable'), sd = e.target.closest('.mside'); if (!mh || !sd) return;
