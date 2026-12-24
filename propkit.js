@@ -58,6 +58,20 @@
       return `<div class="pk-cover"><div class="pk-ch-h"><span class="pk-ch-t">${opts.title || 'Hit rate'}</span>${PK.pills([[5, 'Last 5'], [10, 'Last 10']], N, 'pk-n')}</div>
         <div style="overflow-x:auto"><table><thead><tr><th>Team</th><th>All</th><th>Venue</th><th>Last ${N}</th><th>${opts.avgLab || 'Avg'}</th><th class="sp">Last ${N} games</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
     },
+    // league rank as a label: 1st, 2nd ... in one of five steps (t1 = top of the league, t5 = bottom)
+    cuts(n) { const a = Math.round(n / 6), b = Math.round(n / 3); return [a, b, n - b, n - a]; },
+    tier(r, n) { if (r == null) return ''; const c = PK.cuts(n), i = c.findIndex(x => r <= x); return 't' + (i < 0 ? 5 : i + 1); },
+    ord(r) { if (r == null) return '–'; const t = r % 100; return r + (t > 10 && t < 14 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[r % 10] || 'th')); },
+    rank(r, n) { return `<span class="pk-rk ${PK.tier(r, n)}">${PK.ord(r)}</span>`; },
+    rankKey(n) { const c = PK.cuts(n); return `<div class="pk-key">${[`Top ${c[0]}`, `${c[0] + 1}–${c[1]}`, `${c[1] + 1}–${c[2]}`, `${c[2] + 1}–${c[3]}`, `Bottom ${n - c[3]}`].map((l, i) => `<span><i class="t${i + 1}"></i>${l}</span>`).join('')}</div>`; },
+    // two teams side by side. The bar is the league position (1st = full, last = empty), not the raw number.
+    // rows: [{lab, a, b, ra, rb, lead}] (lead: -1 first team, 1 second team, 0 level); rows without ranks show the values only
+    versus(A, B, rows, n) {
+      const bar = (r, x) => r == null ? '' : `<div><i class="${x.flat ? '' : PK.tier(r, n)}" style="width:${Math.max(3, Math.round((n - r + 1) / n * 100))}%"></i></div>`;
+      const lab = (r, x) => r == null ? '' : x.flat ? `<span class="pk-rk">${PK.ord(r)}</span>` : PK.rank(r, n);   // flat: neither good nor bad (pace)
+      return `<table class="pk-vs"><thead><tr><th class="r" colspan="3"><span>${A}</span></th><th></th><th class="l" colspan="3"><span>${B}</span></th></tr></thead><tbody>${rows.map(x =>
+        `<tr><td class="v r${x.lead < 0 ? ' lead' : ''}">${x.a}</td><td class="k">${lab(x.ra, x)}</td><td class="b r">${bar(x.ra, x)}</td><td class="lab">${x.lab}</td><td class="b l">${bar(x.rb, x)}</td><td class="k">${lab(x.rb, x)}</td><td class="v l${x.lead > 0 ? ' lead' : ''}">${x.b}</td></tr>`).join('')}</tbody></table>${PK.rankKey(n)}`;
+    },
     onN(fn) { subs.push(fn); },
     // a long pill row with arrows either side to scroll through it
     scroll(html, cls = '') { return `<div class="pk-scroller ${cls}"><button class="pk-arr l" type="button" aria-label="Scroll left">‹</button><div>${html}</div><button class="pk-arr r" type="button" aria-label="Scroll right">›</button></div>`; },

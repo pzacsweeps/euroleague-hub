@@ -313,3 +313,13 @@ table.tot th,table.tot td,table.tot tbody td{border-bottom:0!important}table.tot
   #mu-wks{width:100%}
   #mu-wks .pk-arr,#mGames .pk-arr{display:none}
 }
+
+/* choosing a team on Lineups: the chosen side is lit with a gold bar and label, the other is dimmed */
+.pick-l{display:block;margin-top:8px;font:600 12.5px var(--font);color:#7cb7ff}
+.sel>.pick-l{color:#f0b429}
+.mhead.pickable .mside,.vs-head.pickable .side{opacity:1!important;padding:10px 12px 12px!important}
+.mhead.pickable .mside:not(.sel)>*:not(.pick-l),.vs-head.pickable .side:not(.sel)>*:not(.pick-l){opacity:.4}
+.mhead.pickable .mside:not(.sel):hover>*,.vs-head.pickable .side:not(.sel):hover>*{opacity:.85!important}
+.mhead.pickable .mside.sel,.vs-head.pickable .side.sel{background:#161b22!important;box-shadow:inset 0 -3px 0 #f0b429!important}
+.vs-head.pickable .side{margin:0!important}
+@media (max-width:600px){.vs-head .big{font-size:20px!important}}

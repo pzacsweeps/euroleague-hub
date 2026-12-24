@@ -229,6 +229,7 @@
   }
 
   function renderMatchup(g) {
+    if (g === undefined) g = D.games.find(x => String(x.code) === $('#mGame').value) || null;   // redraw of the same game (e.g. another team picked)
     const h = state.mHome, a = state.mAway, th = T[h], ta = T[a];
     const form = t => `<div class="form">${(t.form || []).map(r => `<span class="${r}">${r}</span>`).join('')}</div>`;
     const d = g?.utc ? new Date(g.utc) : null;
@@ -240,16 +241,7 @@
     GP.pair = '';
     renderGameProps();
 
-    // comparison rows: [key, label, higherIsBetter, suffix]
-    const rows = CMP_ROWS;
-    $('#mCompare').innerHTML = rows.map(([k, lab, hib, suf = '']) => {
-      const vh = th[k], va = ta[k];
-      if (vh == null || va == null) return '';
-      const better = vh === va ? 0 : (hib ? vh > va : vh < va) ? -1 : 1;
-      const max = Math.max(Math.abs(vh), Math.abs(va)) || 1;
-      const side = (v, r, cls, b) => `<div class="v ${cls} ${b ? 'better' : ''}"><span class="num">${n1(v)}${suf}<small>(${r ?? '–'})</small></span><span class="trk"><span class="fill" style="width:${Math.max(4, Math.abs(v) / max * 100)}%"></span></span></div>`;
-      return `<div class="cmp">${side(vh, th.rank?.[k], 'l', better === -1)}<div class="lab">${lab}</div>${side(va, ta.rank?.[k], 'r', better === 1)}</div>`;
-    }).join('');
+    $('#mCompare').innerHTML = cmpBars(h, a);
 
     // DvP tables: what each defence allows
     const dvpTable = (team, vsName) => {
@@ -943,14 +935,9 @@
       ['tpm', '3PT made', 1], ['opp_tpp', 'Opp 3PT%', 0, '%'], ['rpg', 'Rebounds', 1], ['orpg', 'Off. rebounds', 1],
       ['opp_rpg', 'Opp rebounds', 0], ['apg', 'Assists', 1], ['tpg', 'Turnovers', 0], ['spg', 'Steals', 1], ['ftp', 'FT%', 1, '%']];
   function cmpBars(h, a) { const th = T[h], ta = T[a]; if (!th || !ta) return '';
-    return CMP_ROWS.map(([k, lab, hib, suf = '']) => {
-      const vh = th[k], va = ta[k];
-      if (vh == null || va == null) return '';
-      const better = vh === va ? 0 : (hib ? vh > va : vh < va) ? -1 : 1;
-      const max = Math.max(Math.abs(vh), Math.abs(va)) || 1;
-      const side = (v, r, cls, b) => `<div class="v ${cls} ${b ? 'better' : ''}"><span class="num">${n1(v)}${suf}<small>(${r ?? '–'})</small></span><span class="trk"><span class="fill" style="width:${Math.max(4, Math.abs(v) / max * 100)}%"></span></span></div>`;
-      return `<div class="cmp">${side(vh, th.rank?.[k], 'l', better === -1)}<div class="lab">${lab}</div>${side(va, ta.rank?.[k], 'r', better === 1)}</div>`;
-    }).join(''); }
+    const rows = CMP_ROWS.filter(([k]) => th[k] != null && ta[k] != null).map(([k, lab, hib, suf = '']) => { const x = th[k], y = ta[k];
+      return { lab, a: n1(x) + suf, b: n1(y) + suf, ra: th.rank?.[k], rb: ta.rank?.[k], flat: k === 'pace', lead: x === y || k === 'pace' ? 0 : (hib ? x > y : x < y) ? -1 : 1 }; });
+    return PK.versus(`${crest(h, '')}${esc(short(h))}`, `${esc(short(a))}${crest(a, '')}`, rows, Object.keys(T).length); }
   function dvpTableT(team, vsName) {
       const dv = D.dvp[team]; if (!dv) return '';
       return `<div class="dvp"><h3><b>${esc(short(team))}</b> defence · what ${esc(vsName)} can expect</h3>
@@ -1000,7 +987,7 @@
   function headPick() {
     const mh = $('#mHead'); if (!mh) return; const on = mSub === 'lineups' || mSub === 'players';
     const cur = mSub === 'lineups' ? (state.lt || state.mHome) : (hp.team || state.mHome);
-    mh.classList.toggle('pickable', on); mh.querySelectorAll('.mside').forEach(x => x.classList.toggle('sel', on && x.dataset.side === cur));
+    mh.classList.toggle('pickable', on); mh.querySelectorAll('.mside').forEach(x => { x.classList.toggle('sel', on && x.dataset.side === cur); x.querySelector('.pick-l')?.remove(); if (on) x.insertAdjacentHTML('beforeend', `<span class="pick-l">${x.dataset.side === cur ? 'Selected' : 'Select'}</span>`); });
   }
   document.getElementById('mHead').addEventListener('click', e => {
     const mh = e.target.closest('.mhead.pickable'), sd = e.target.closest('.mside'); if (!mh || !sd) return;
