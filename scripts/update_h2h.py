@@ -46,5 +46,3 @@ json.dump({"from": f"{first}-{str(first+1)[2:]}", "through": f"{CUR-1}-{str(CUR)
            "fields": ["date", "season", "phase", "round", "home", "away", "hs", "as"], "games": rows},
           open(os.path.join(ROOT, "data", "h2h.json"), "w"), separators=(",", ":"))
 print(len(rows), "games")
-import lines          # closing lines go back in as two extra columns
-lines.fold(); lines.put()

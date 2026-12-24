@@ -391,7 +391,6 @@
   // ---------- HEAD TO HEAD: every meeting in the stored history + this season's results ----------
   const H2H_URL = () => 'data/h2h.json';
   const PHASE = { RS: 'Regular', TS: 'Top 16', PI: 'Play-in', PO: 'Playoffs', FF: 'Final Four' };
-  const nowLines = fetch('data/lines_now.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));   // this season's closing lines by game
   const h2hCache = {}, h2hOpt = { last: 0 };
   const h2hData = team => { const u = H2H_URL(team); return h2hCache[u] ||= fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); };
   function renderH2H() {
@@ -399,44 +398,38 @@
     const A = state.mHome, B = state.mAway, key = A + '|' + B, el = $('#mH2H');
     if (!el.innerHTML || el.dataset.k !== key) el.innerHTML = '<div class="empty">Loading every meeting…</div>';
     el.dataset.k = key;
-    Promise.all([h2hData(A), nowLines]).then(([j, nl]) => {
+    h2hData(A).then(j => {
       if (mSub !== 'h2h' || state.mHome + '|' + state.mAway !== key) return;
       const curLab = (s => `${s.slice(1)}-${String(+s.slice(1) + 1).slice(2)}`)(D.season);
       let gs = [];
       if (j) { const F = Object.fromEntries(j.fields.map((f, i) => [f, i]));
         gs = j.games.filter(r => (r[F.home] === A && r[F.away] === B) || (r[F.home] === B && r[F.away] === A))
-          .map(r => ({ date: r[F.date], season: r[F.season], phase: r[F.phase], home: r[F.home], hs: r[F.hs], as: r[F.as], neutral: F.neutral != null && r[F.neutral] , sp: r[F.spread], ou: r[F.total] })); }
+          .map(r => ({ date: r[F.date], season: r[F.season], phase: r[F.phase], home: r[F.home], hs: r[F.hs], as: r[F.as], neutral: F.neutral != null && r[F.neutral]  })); }
       D.games.filter(g => g.played && ((g.home === A && g.away === B) || (g.home === B && g.away === A)))
-        .forEach(g => gs.push({ date: (g.local || g.day || g.utc || '').slice(0, 10), season: curLab, phase: g.phase || 'RS', home: g.home, hs: g.hs, as: g.as, neutral: false, cur: true, code: g.code, sp: nl[g.code]?.[0], ou: nl[g.code]?.[1] }));
+        .forEach(g => gs.push({ date: (g.local || g.day || g.utc || '').slice(0, 10), season: curLab, phase: g.phase || 'RS', home: g.home, hs: g.hs, as: g.as, neutral: false, cur: true, code: g.code }));
       gs.sort((x, y) => y.date.localeCompare(x.date));
       const all = gs.length;
       if (h2hOpt.last) gs = gs.slice(0, h2hOpt.last);
       const sel = `<label class="fld h2h-sel">Meetings <select id="h2hLast">${[[0, 'All since ' + (j ? j.from : curLab)], [10, 'Last 10'], [5, 'Last 5']].map(([v, l]) => `<option value="${v}"${v === h2hOpt.last ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
       const head = `<div class="h2h-h"><h2 class="h2">Past meetings</h2>${sel}</div>`;
       if (!gs.length) { el.innerHTML = head + `<div class="empty">${j ? 'No meetings between these teams since ' + j.from + '.' : 'History not available yet.'}</div>`; bind(); return; }
-      const r = gs.map(g => { const aH = g.home === A, af = aH ? g.hs : g.as, bf = aH ? g.as : g.hs; const la = g.sp == null ? null : aH ? g.sp : -g.sp;   // closing spread from A's side
-        return { ...g, aH, af, bf, m: af - bf, tot: g.hs + g.as, la, ou: g.ou ?? null }; });
+      const r = gs.map(g => { const aH = g.home === A, af = aH ? g.hs : g.as, bf = aH ? g.as : g.hs; return { ...g, aH, af, bf, m: af - bf, tot: g.hs + g.as }; });
       const rec = a => `${a.filter(x => x.m > 0).length}-${a.filter(x => x.m < 0).length}`;
       const avg = k => r.reduce((s, x) => s + x[k], 0) / r.length;
       const ha = r.filter(x => !x.neutral && x.aH), aw = r.filter(x => !x.neutral && !x.aH), last = r[0];
       const wn = a2 => a2.filter(x => x.m > 0).length, ls = a2 => a2.filter(x => x.m < 0).length;
-      const sL = r.filter(x => x.la != null), oL = r.filter(x => x.ou != null), nG = n => n < r.length ? ` <em>${n} of ${r.length} games</em>` : '';
       // summary as a side-by-side table: A's number, the measure, B's number, with a bar for each side's share
       const row = (lab, x, y, f = v => v) => { const t = (+x || 0) + (+y || 0), px = t ? Math.round(x / t * 100) : 0, py = t ? 100 - px : 0, l = +x > +y ? 'lead' : '', q = +y > +x ? 'lead' : '';
         return `<tr><td class="r"><b class="${l}">${f(x, 0)}</b></td><td class="bar l"><i class="${l}" style="width:${px}%"></i></td><td class="lab">${lab}</td><td class="bar"><i class="${q}" style="width:${py}%"></i></td><td class="l"><b class="${q}">${f(y, 1)}</b></td></tr>`; };
-      const cvA = sL.filter(x => x.m + x.la > 0).length, cvB = sL.filter(x => x.m + x.la < 0).length, ovN = oL.filter(x => x.tot > x.ou).length, unN = oL.filter(x => x.tot < x.ou).length;
       const kp = `<table class="tot"><thead><tr><th class="r" colspan="2"><span class="tot-t">${crest(A, '')}${esc(tAb(A))}</span></th><th class="lab">${r.length} meeting${r.length === 1 ? '' : 's'}</th><th class="l" colspan="2"><span class="tot-t">${esc(tAb(B))}${crest(B, '')}</span></th></tr></thead><tbody>
-        ${row('Head to head wins', wn(r), ls(r))}${ha.length ? row(`Wins at ${esc(tAb(A))}`, wn(ha), ls(ha)) : ''}${row(`Points per game <em>avg total ${avg('tot').toFixed(1)}</em>`, avg('af').toFixed(1), avg('bf').toFixed(1))}
-        ${sL.length ? row('Spread covers vs closing line' + nG(sL.length), cvA, cvB) : ''}${oL.length ? row('Over / under' + nG(oL.length), ovN, unN, (v, i) => v + (i ? ' under' : ' over')) : ''}</tbody></table>`;
+        ${row('Head to head wins', wn(r), ls(r))}${ha.length ? row(`Wins at ${esc(tAb(A))}`, wn(ha), ls(ha)) : ''}${row(`Points per game <em>avg total ${avg('tot').toFixed(1)}</em>`, avg('af').toFixed(1), avg('bf').toFixed(1))}</tbody></table>`;
       const rows = r.map(x => { const hm = x.home, aw = hm === A ? B : A, hw = x.hs > x.as;
-        const cA = x.la == null ? null : x.m + x.la, cov = cA > 0 ? A : cA < 0 ? B : null, ou = x.ou == null ? '–' : x.tot > x.ou ? 'Over' : x.tot < x.ou ? 'Under' : 'Push';
         return `<tr class="${x.cur ? 'venue bxr' : ''}"${x.cur ? ` data-g="${esc(x.code)}" title="Box score"` : ''}><td>${esc(x.season)}</td><td class="t">${PHASE[x.phase] || esc(x.phase || '')}</td>
         <td>${new Date(x.date + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</td>
         <td class="t pm-match"><span class="${hw ? 'w' : ''}">${crest(hm, '')}${esc(tAb(hm))}</span><i>${x.neutral ? 'v' : 'vs'}</i><span class="${hw ? '' : 'w'}">${crest(aw, '')}${esc(tAb(aw))}</span></td>
         <td class="pm-score"><b class="${hw ? 'w' : ''}">${x.hs}</b>–<b class="${hw ? '' : 'w'}">${x.as}</b></td>
-        <td class="t">${cov ? `<span class="cov">${crest(cov, '')}${esc(tAb(cov))} ${x.la ? sgn(cov === A ? x.la : -x.la) : 'PK'}</span>` : cA == null ? '–' : 'Push'}</td>
-        <td>${x.tot}</td><td>${x.ou ?? '–'}</td><td class="${ou === 'Over' ? 'y' : ou === 'Under' ? 'n' : ''}">${ou}</td></tr>`; }).join('');
-      el.innerHTML = head + kp + `<div class="tablewrap" style="border:0;background:none"><table class="gpl pm-tbl"><thead><tr><th>Season</th><th class="t">Stage</th><th>Date</th><th class="t">Home vs away</th><th>Score</th><th class="t">Covered</th><th>Total</th><th>O/U line</th><th>O/U</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        <td>${x.tot}</td></tr>`; }).join('');
+      el.innerHTML = head + kp + `<div class="tablewrap" style="border:0;background:none"><table class="gpl pm-tbl"><thead><tr><th>Season</th><th class="t">Stage</th><th>Date</th><th class="t">Home vs away</th><th>Score</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       bind();
       function bind() { const s = $('#h2hLast'); if (s) s.onchange = e => { h2hOpt.last = +e.target.value; renderH2H(); }; }
     });
