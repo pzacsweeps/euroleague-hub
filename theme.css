@@ -261,3 +261,55 @@ th{border-bottom-color:#262c36!important}
 /* phone header wordmark in the same face */
 .brand h1,h1{font-family:"Outfit",var(--font)!important;font-weight:700!important;text-transform:none!important;letter-spacing:-.01em!important}
 @media (min-width:900px){.sd-brand b{white-space:normal!important;overflow-wrap:normal}.sd-brand>div{min-width:0}}
+
+/* past meetings summary, shared by the three hubs */
+table.tot{width:100%;max-width:880px;margin:0 auto 22px;border-collapse:collapse}
+table.tot th,table.tot td{border-bottom:1px solid #21262d!important;padding:10px 10px!important;white-space:nowrap}
+table.tot thead th{border-bottom:1px solid #30363d!important;text-transform:none!important;font:600 16px var(--font)!important;color:#e6edf3!important}
+table.tot thead th.lab{font:500 12px var(--mono)!important;color:#8b949e!important;text-align:center}
+.tot-t{display:inline-flex;align-items:center;gap:8px}.tot-t img{width:26px;height:26px;margin:0!important}
+table.tot td.lab{text-align:center;font:500 13px var(--font);color:#9aa4b2;width:30%}
+table.tot td.lab em{display:block;font:400 11.5px var(--mono);font-style:normal;color:#6e7681;margin-top:2px}
+table.tot td b{font:600 20px var(--mono);color:#9aa4b2}table.tot td b.lead{color:#e6edf3}
+table.tot td.bar{width:22%;padding:0 4px!important}table.tot td.bar i{display:block;height:8px;background:#30363d}table.tot td.bar.l i{margin-left:auto}
+table.tot td.bar i.lead{background:#f0b429}
+table.tot .r{text-align:right!important}table.tot .l{text-align:left!important}
+table.tot td.bar i{height:8px}
+#status[hidden],#seasonLine[hidden]{display:none!important}
+/* upcoming matchups: days (or rounds), then that day's games */
+.mg-pick{margin:4px 0 16px;min-width:0;border-bottom:1px solid #30363d}
+#mDays{overflow-x:auto;scrollbar-width:none;margin-bottom:10px}#mDays::-webkit-scrollbar{display:none}
+.wg-pills button{display:flex;flex-direction:column;align-items:center;gap:3px}
+.wg-t{display:inline-flex;align-items:center;gap:6px}.wg-t img{width:20px!important;height:20px!important;object-fit:contain;margin:0!important}
+.wg-t i{font-style:normal;color:#8b949e;font-size:12px}
+/* line buttons */
+.stp-b,.stp-j button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+@media (max-width:600px){
+  /* nothing may be wider than the phone: tab rows wrap, team names shrink to fit */
+  .subtabs,#mSubtabs,#mu-subtabs{flex-wrap:wrap!important;min-width:0;max-width:calc(100vw - 32px);row-gap:2px!important}
+  #gpMkts .pk-pills,#gp-mkts .pk-pills,#pp-stats .pk-pills,.pk-ctl .pk-fld>div:not(.stp-box)>.pk-pills{flex-wrap:wrap;width:auto}
+  .pk-ctl,.pk-fld,.prop-in,.gp-in{min-width:0;max-width:calc(100vw - 32px)}
+  .mhead>*{min-width:0}.mside .nm,.mside .nm a{font-size:19px!important;overflow-wrap:anywhere}
+  /* the line: − value + on one row, the bigger jumps under it, all thumb-sized */
+  .pk-ctl .pk-fld:has(.stp-box){width:100%}
+  .stp-box{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;width:100%;max-width:calc(100vw - 32px)}
+  .stp{grid-column:1/-1;grid-row:1;width:100%!important;gap:8px!important}
+  .stp-b{width:30%!important;min-height:48px!important;font-size:22px!important}
+  .stp input{height:48px!important;font-size:19px!important;min-width:0}
+  .stp-j{gap:8px!important}.stp-j button{flex:1!important;min-width:0!important;min-height:44px!important;font-size:14px!important}
+  /* past meetings summary fits without sideways scrolling */
+  table.tot th,table.tot td{padding:9px 4px!important}table.tot td.lab{white-space:normal!important;width:36%}table.tot td.bar{width:14%}
+  table.tot td b{font-size:16px}
+}
+table.tot td.bar{display:table-cell!important;vertical-align:middle!important;margin:0!important}
+table.tot th,table.tot td,table.tot tbody td{border-bottom:0!important}table.tot thead th{border-bottom:1px solid #262c36!important}
+.tot-t{vertical-align:middle}
+.wg-pills button,.wg-pills button.on,.tabbar .tabs button,.tabbar .tabs button.on,.tabbar .tabs button[aria-selected="true"]{border-radius:0!important}
+@media (max-width:600px){
+  .mside .nm,.mside .nm a{font-size:17px!important;overflow-wrap:normal!important;white-space:nowrap}
+  .mhead{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:6px!important}
+  .mhead>:not(.mside){max-width:96px;text-align:center}
+  .wk-games{flex-direction:column;align-items:stretch!important;gap:8px!important}.wk-lab{width:auto!important;text-align:left!important}
+  #mu-wks{width:100%}
+  #mu-wks .pk-arr,#mGames .pk-arr{display:none}
+}

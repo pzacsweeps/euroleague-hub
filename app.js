@@ -195,13 +195,8 @@
     const opts = codes.map(c => `<option value="${c}">${esc(short(c))}</option>`).join('');
     $('#mHome').innerHTML = opts; $('#mAway').innerHTML = opts;
     const nr = nextRound();
-    const pick = D.games.filter(g => g.round === nr || g.round === nr + 1 || g.round === D.lastRound);
-    const byR = {};
-    pick.forEach(g => (byR[g.round] ||= []).push(g));
-    $('#mGame').innerHTML = Object.keys(byR).sort((a, b) => b - a).map(r =>
-      `<optgroup label="Round ${r}">` + byR[r].sort((a, b) => (a.utc || '').localeCompare(b.utc || '')).map(g =>
-        `<option value="${g.code}">${esc(short(g.home))} vs ${esc(short(g.away))}${g.played ? ` (${g.hs}-${g.as})` : ''}</option>`).join('') + '</optgroup>').join('') +
-      '';
+    MG.rounds = [...new Set(D.games.filter(g => !g.played).map(g => g.round))].filter(r => r >= nr).sort((a, b) => a - b).slice(0, 3);
+    if (!MG.rounds.length) MG.rounds = [D.lastRound];
     $('#mGame').onchange = e => { const g = D.games.find(x => x.code == e.target.value); if (g) setMatchup(g.home, g.away, g.code); };
     $('#mHome').onchange = () => setMatchup($('#mHome').value, $('#mAway').value);
     $('#mAway').onchange = () => setMatchup($('#mHome').value, $('#mAway').value);
@@ -212,11 +207,24 @@
     showSub(mSub);
   }
 
+  const MG = { rounds: [], r: null };
+  function renderGames() {
+    const g0 = $('#mGame').value, rs = MG.r != null && !MG.rounds.includes(MG.r) ? [...MG.rounds, MG.r].sort((a, b) => a - b) : MG.rounds, r = MG.r ?? rs[0];
+    const gs = D.games.filter(g => g.round === r).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''));
+    const when = g => g.played ? `${g.hs}–${g.as} · final` : g.utc ? new Date(g.utc).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'TBD';
+    $('#mDays').innerHTML = PK.pills(rs.map(x => [x, 'Round ' + x]), r);
+    $('#mGames').innerHTML = PK.scroll(PK.pills(gs.map(g => [g.code, `<span class="wg-t">${crest(g.home, '')}<b>${esc(tAb(g.home))}</b><i>vs</i><b>${esc(tAb(g.away))}</b>${crest(g.away, '')}</span><small>${when(g)}</small>`]), g0, 'wg-pills'));
+  }
+  $('#mDays').addEventListener('click', e => { const b = e.target.closest('.pk-pills button'); if (b) { MG.r = +b.dataset.v; renderGames(); } });
+  $('#mGames').addEventListener('click', e => { const b = e.target.closest('.pk-pills button'), g = b && D.games.find(x => String(x.code) === b.dataset.v); if (g) setMatchup(g.home, g.away, g.code); });
+
   function setMatchup(h, a, code) {
     state.mHome = h; state.mAway = a;
     $('#mHome').value = h; $('#mAway').value = a;
     const g = code ? D.games.find(x => x.code === code) : D.games.find(x => x.home === h && x.away === a && !x.played) || null;
-    $('#mGame').value = g && [...$('#mGame').options].some(o => o.value == g.code) ? g.code : '';
+    $('#mGame').innerHTML = g ? `<option value="${esc(g.code)}"></option>` : '<option value=""></option>';
+    $('#mGame').value = g ? g.code : '';
+    MG.r = g ? g.round : null; renderGames();
     renderMatchup(g);
   }
 
@@ -417,13 +425,16 @@
       const rec = a => `${a.filter(x => x.m > 0).length}-${a.filter(x => x.m < 0).length}`;
       const avg = k => r.reduce((s, x) => s + x[k], 0) / r.length;
       const ha = r.filter(x => !x.neutral && x.aH), aw = r.filter(x => !x.neutral && !x.aH), last = r[0];
-      const k = (lab, v, sub) => `<div><span>${lab}</span><b>${v}</b><i>${sub}</i></div>`;
-      const sA = esc(short(A)), sB = esc(short(B));
-      const vs = (x, y) => `<bdi class="h2s">${esc(tAb(A))} <strong>${x}</strong> : <strong>${y}</strong> ${esc(tAb(B))}</bdi>`;
       const wn = a2 => a2.filter(x => x.m > 0).length, ls = a2 => a2.filter(x => x.m < 0).length;
-      const kp = `<div class="gpk h2k">${k('Head to head', vs(wn(r), ls(r)), '')}${k('At ' + sA, ha.length ? vs(wn(ha), ls(ha)) : '–', '')}${k('Avg total', avg('tot').toFixed(1), `<bdi class="avgs">${esc(tAb(A))} <strong>${avg('af').toFixed(1)}</strong> · ${esc(tAb(B))} <strong>${avg('bf').toFixed(1)}</strong></bdi>`)}</div>`;
       if (GP.pair !== A + '|' + B) { GP.pair = A + '|' + B; setProjection(); }
       const LA = GP.l.hcp, TL = GP.l.tot;
+      // summary as a side-by-side table: A's number, the measure, B's number, with a bar for each side's share
+      const row = (lab, x, y, f = v => v) => { const t = (+x || 0) + (+y || 0), px = t ? Math.round(x / t * 100) : 0, py = t ? 100 - px : 0, l = +x > +y ? 'lead' : '', q = +y > +x ? 'lead' : '';
+        return `<tr><td class="r"><b class="${l}">${f(x, 0)}</b></td><td class="bar l"><i class="${l}" style="width:${px}%"></i></td><td class="lab">${lab}</td><td class="bar"><i class="${q}" style="width:${py}%"></i></td><td class="l"><b class="${q}">${f(y, 1)}</b></td></tr>`; };
+      const cvA = r.filter(x => x.m + LA > 0).length, cvB = r.filter(x => x.m + LA < 0).length, ovN = r.filter(x => x.tot > TL).length, unN = r.filter(x => x.tot < TL).length;
+      const kp = `<table class="tot"><thead><tr><th class="r" colspan="2"><span class="tot-t">${crest(A, '')}${esc(tAb(A))}</span></th><th class="lab">${r.length} meeting${r.length === 1 ? '' : 's'}</th><th class="l" colspan="2"><span class="tot-t">${esc(tAb(B))}${crest(B, '')}</span></th></tr></thead><tbody>
+        ${row('Head to head wins', wn(r), ls(r))}${ha.length ? row(`Wins at ${esc(tAb(A))}`, wn(ha), ls(ha)) : ''}${row(`Points per game <em>avg total ${avg('tot').toFixed(1)}</em>`, avg('af').toFixed(1), avg('bf').toFixed(1))}
+        ${row(`Covers at ${esc(tAb(A))} ${sgn(LA)}`, cvA, cvB)}${row(`Over / under ${TL}`, ovN, unN, (v, i) => v + (i ? ' under' : ' over'))}</tbody></table>`;
       const rows = r.map(x => { const hm = x.home, aw = hm === A ? B : A, hw = x.hs > x.as;
         const cA = x.m + LA, cov = cA > 0 ? A : cA < 0 ? B : null, ou = x.tot > TL ? 'Over' : x.tot < TL ? 'Under' : 'Push';
         return `<tr class="${x.cur ? 'venue bxr' : ''}"${x.cur ? ` data-g="${esc(x.code)}" title="Box score"` : ''}><td>${esc(x.season)}</td><td class="t">${PHASE[x.phase] || esc(x.phase || '')}</td>
@@ -786,6 +797,7 @@
     const wrap = document.createElement('div'); wrap.className = 'stp';
     inp.parentNode.insertBefore(box, inp); box.append(wrap);
     const btn = (t, d) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'stp-b'; b.textContent = t; b.dataset.d = d; b.setAttribute('aria-label', d > 0 ? 'Raise line' : 'Lower line'); return b; };
+    { const lb = inp.closest('label'); if (lb) lb.addEventListener('click', e => { if (!e.target.closest('button, input')) e.preventDefault(); }); }   // the caption must not press the first button
     const minus = btn('−', -1), plus = btn('+', 1);
     wrap.append(minus, inp, plus);
     const jn = document.createElement('div'); jn.className = 'stp-j jneg'; box.insertBefore(jn, wrap);
@@ -801,7 +813,14 @@
     let t = null, n = 0;
     const stop = () => { clearTimeout(t); t = null; };
     const go = d => { set(cur() + d); n++; t = setTimeout(() => go(d), n < 3 ? 380 : n < 10 ? 140 : 60); };
-    [minus, plus].forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); stop(); n = 0; go(Number(b.dataset.d)); }));
+    // a tap moves one step; holding for half a second keeps going. Acting on the tap (not on touch-down) means scrolling past a button never changes the line.
+    let held = false;
+    [minus, plus].forEach(b => {
+      b.addEventListener('pointerdown', () => { stop(); n = 0; held = false; t = setTimeout(() => { held = true; go(Number(b.dataset.d)); }, 450); });
+      b.addEventListener('click', () => { stop(); if (held) { held = false; return; } set(cur() + Number(b.dataset.d)); });
+      b.addEventListener('contextmenu', e => e.preventDefault());
+      ['touchend', 'touchcancel'].forEach(x => b.addEventListener(x, stop));   // still reaches the button if the page redrew under the finger
+    });
     ['pointerup', 'pointercancel', 'blur'].forEach(x => window.addEventListener(x, stop));
     wrap.addEventListener('pointerleave', stop);
     inp.addEventListener('keydown', e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); set(cur() + (e.key === 'ArrowUp' ? 1 : -1)); } });
@@ -1018,7 +1037,7 @@
     const lhead = wp ? `<div class="sd-who">${crest(wp.team)}<b>${esc(wp.name)}</b><i>${wp.pos}</i></div>` : tsel ? `<div class="sd-who">${crest(tsel)}<b>${esc(short(tsel))}</b><i>players</i></div>` : '';
     const lsub = lhead + logSections().map(([id, l]) => kid(`data-j="${id}"`, l, false)).join('');
     const logo = document.querySelector('.brand .logo');
-    side.innerHTML = `<div class="sd-brand">${logo ? logo.outerHTML : ''}<div><b>EuroLeague <span>Hub</span></b><small>${esc($('#seasonLine').textContent)}</small></div></div>
+    side.innerHTML = `<div class="sd-brand">${logo ? logo.outerHTML : ''}<div><b>EuroLeague <span>Hub</span></b></div></div>
       <nav>${it('schedule')}${it('standings', stand)}${it('matchup', msub)}${labGrp(lsub)}${it('injuries')}</nav>`;
     spy();
   }

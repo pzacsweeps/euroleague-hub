@@ -7,9 +7,9 @@
 <meta name="description" content="EuroLeague schedule, team matchups, defence vs position and every player's game log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="propkit.css?v=202612212306">
-<link rel="stylesheet" href="style.css?v=202612212306">
-<link rel="stylesheet" href="theme.css?v=202612212306">
+<link rel="stylesheet" href="propkit.css?v=202612241919">
+<link rel="stylesheet" href="style.css?v=202612241919">
+<link rel="stylesheet" href="theme.css?v=202612241919">
 <style>@media (min-width:900px){.sd-brand b{font-size:23px!important}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preload" href="assets/wordmark.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,8 +22,7 @@
       <span class="brand-bar" aria-hidden="true"></span>
       <div>
         <h1>EuroLeague <em>Hub</em></h1>
-        <div class="brand-tag">Schedule · Head to Head · Props · Injuries</div>
-        <p class="sub" id="seasonLine">Loading season…</p>
+        <p class="sub" id="seasonLine" hidden>Loading season…</p>
       </div>
     </div>
     
@@ -69,10 +68,7 @@
   <!-- MATCHUP -->
   <section id="tab-matchup" class="panel">
     <div class="crumb" id="mCrumb"></div>
-    <div class="bar wrapbar">
-      <label class="fld"><span id="mGameLab">Upcoming matchups</span><select id="mGame"></select></label>
-      <select id="mHome" hidden></select><select id="mAway" hidden></select>
-    </div>
+    <div class="mg-pick"><div id="mDays"></div><div id="mGames"></div><select id="mGame" hidden></select><select id="mHome" hidden></select><select id="mAway" hidden></select></div>
     <div id="mHead" class="mhead"></div>
     <div class="subtabs" role="tablist" id="mSubtabs">
       <button role="tab" data-s="cmp">Team Comparison</button>
@@ -210,7 +206,7 @@
     <span class="unoff">Unofficial fan site, not affiliated with EuroLeague Basketball.</span>
   </div>
 </footer>
-<script src="propkit.js?v=202612212306"></script>
-<script src="app.js?v=202612212306"></script>
+<script src="propkit.js?v=202612241919"></script>
+<script src="app.js?v=202612241919"></script>
 </body>
 </html>
