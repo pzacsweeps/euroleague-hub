@@ -28,10 +28,12 @@ jobs:
         run: |
           python3 scripts/update_data.py
           python3 scripts/auto.py stats --mark "${{ steps.check.outputs.round }}"
-      - name: Past seasons of new players, head coaches
+      - name: Head coaches and advanced stats
         if: steps.check.outputs.stats == 'true'
         continue-on-error: true
-        run: python3 scripts/update_career.py
+        run: |
+          python3 scripts/update_coaches.py || echo coaches not updated
+          python3 scripts/update_advanced.py
       - name: Update injuries
         if: steps.check.outputs.injuries == 'true'
         continue-on-error: true
