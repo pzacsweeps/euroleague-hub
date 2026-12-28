@@ -89,3 +89,22 @@
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) centre(n.parentNode || n); }).observe(document.documentElement, { childList: true, subtree: true });
   window.PK = PK;
 })();
+
+/* top menu of the NFL, NBA and EuroLeague hubs on a computer: the sections of #side in one line, the sub menu of the open one right under it */
+document.addEventListener('DOMContentLoaded', () => {
+  const side = document.getElementById('side'), lg = document.querySelector('.brand .logo'); if (!side || !lg) return;
+  const hx = document.createElement('div'); hx.className = 'hx'; document.body.prepend(hx);
+  let peek = null, src = [];
+  function draw() {
+    const G = [...side.querySelectorAll('.sd-grp')]; if (!G.length) return; src = [];
+    const ref = e => src.push(e) - 1, on = G.findIndex(g => g.classList.contains('on')), show = peek ?? on;
+    const kids = i => i < 0 ? [] : [...G[i].querySelectorAll('.sd-game,.sd-sub')], k = kids(show);
+    document.body.classList.toggle('hx2', kids(on).length > 0);
+    hx.innerHTML = `<div class="hx-a"><div class="hx-in"><button class="hx-l" data-i="${ref(G[0].querySelector('.sd-main'))}"><img src="${lg.getAttribute('src')}" alt="${lg.alt}"></button><nav aria-label="Sections">${G.map((g, i) => `<button data-g="${i}" data-i="${ref(g.querySelector('.sd-main'))}" class="${i === on ? 'on' : ''}${i === show ? ' pk' : ''}">${g.querySelector('.sd-main span').textContent}</button>`).join('')}</nav></div></div>
+      <div class="hx-b"${k.length ? '' : ' hidden'}><div class="hx-in">${k.map(e => e.classList.contains('sd-game') ? `<div class="hx-g" data-i="${ref(e)}">${e.innerHTML}</div>` : `<button data-i="${ref(e)}" class="${e.classList.contains('on') ? 'on' : ''}">${e.textContent}</button>`).join('')}</div></div>`;
+  }
+  hx.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const t = src[+b.dataset.i]; peek = null; t && t.click(); draw(); });
+  hx.addEventListener('pointerover', e => { const b = e.target.closest('[data-g]'); if (b && e.pointerType === 'mouse' && peek !== +b.dataset.g) { peek = +b.dataset.g; draw(); } });
+  hx.addEventListener('pointerleave', () => { if (peek !== null) { peek = null; draw(); } });
+  new MutationObserver(draw).observe(side, { childList: true, subtree: true }); draw();
+});

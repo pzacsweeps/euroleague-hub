@@ -4,28 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EuroLeague Hub</title>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon.png">
 <meta name="description" content="EuroLeague schedule, team matchups, defence vs position and every player's game log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="propkit.css?v=202612281707">
-<link rel="stylesheet" href="style.css?v=202612281707">
-<link rel="stylesheet" href="theme.css?v=202612281707">
+<link rel="stylesheet" href="propkit.css?v=202612282159">
+<link rel="stylesheet" href="style.css?v=202612282159">
+<link rel="stylesheet" href="theme.css?v=202612282159">
 <style>@media (min-width:900px){.sd-brand b{font-size:23px!important}}</style>
-<link rel="icon" type="image/png" href="favicon.png">
 <link rel="preload" href="assets/wordmark.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <header class="top">
   <div class="wrap top-in">
     <div class="brand">
-      <img class="logo" src="logo.png" alt="EuroLeague" width="64" height="64">
-      <span class="brand-bar" aria-hidden="true"></span>
-      <div>
-        <h1>EuroLeague <em>Hub</em></h1>
-        <p class="sub" id="seasonLine" hidden>Loading season…</p>
-      </div>
+      <h1 class="lgo"><img class="logo" src="assets/hublogo.svg" alt="EuroLeague Hub"></h1>
+      <p class="sub" id="seasonLine" hidden></p>
     </div>
-    
   </div>
 </header>
 <div class="tabbar"><div class="wrap">
@@ -155,24 +151,23 @@
 
   <!-- GAME LOG -->
   <section id="tab-teams" class="panel">
-    <div class="lab-tabs"><button data-tab="teams" class="on">Team stats</button><button data-tab="team">Team pages</button><button data-tab="log">Player stats</button><button data-tab="duel">Head to head</button></div>
-    <h2 class="h2 lab-h">Team stats</h2>
+    <div class="lab-tabs"><button data-tab="teams" class="on">Team rankings</button><button data-tab="team">Teams</button><button data-tab="log">Player stats</button><button data-tab="duel">Head to head</button></div>
+    <h2 class="h2 lab-h">Team rankings</h2>
     <div class="card" id="tsLeague"></div>
   </section>
   <section id="tab-team" class="panel">
-    <div class="lab-tabs"><button data-tab="teams">Team stats</button><button data-tab="team" class="on">Team pages</button><button data-tab="log">Player stats</button><button data-tab="duel">Head to head</button></div>
-    <h2 class="h2 lab-h">Team pages</h2>
-    <div class="tm-top"><select id="tmPick" aria-label="Team"></select></div>
+    <div class="lab-tabs"><button data-tab="teams">Team rankings</button><button data-tab="team" class="on">Teams</button><button data-tab="log">Player stats</button><button data-tab="duel">Head to head</button></div>
+    <h2 class="h2 lab-h">Teams</h2>
     <div id="tmBody"></div>
   </section>
   <section id="tab-log" class="panel">
-    <div class="lab-tabs"><button data-tab="teams">Team stats</button><button data-tab="team">Team pages</button><button data-tab="log" class="on">Player stats</button><button data-tab="duel">Head to head</button></div>
+    <div class="lab-tabs"><button data-tab="teams">Team rankings</button><button data-tab="team">Teams</button><button data-tab="log" class="on">Player stats</button><button data-tab="duel">Head to head</button></div>
     <h2 class="h2 lab-h">Player stats</h2>
-    <div id="lList"><input id="lPlayer" placeholder="Search a player" autocomplete="off" aria-label="Search a player"><div class="lseg" id="lPos" role="group" aria-label="Position"></div><select id="lTeam" aria-label="Team"></select></div>
+    <div id="lList"><div class="pl-f"><input id="lPlayer" placeholder="Search a player" autocomplete="off" aria-label="Search a player"><div class="pl-sug" id="lSug" hidden></div></div><div class="lseg" id="lPos" role="group" aria-label="Position"></div><select id="lTeam" aria-label="Team"></select></div>
     <div id="logBody"></div>
   </section>
   <section id="tab-duel" class="panel">
-    <div class="lab-tabs"><button data-tab="teams">Team stats</button><button data-tab="team">Team pages</button><button data-tab="log">Player stats</button><button data-tab="duel" class="on">Head to head</button></div>
+    <div class="lab-tabs"><button data-tab="teams">Team rankings</button><button data-tab="team">Teams</button><button data-tab="log">Player stats</button><button data-tab="duel" class="on">Head to head</button></div>
     <h2 class="h2 lab-h">Head to head</h2>
     <div class="hh-pick"><label>Team 1<select id="hhA"></select></label><label>Team 2<select id="hhB"></select></label></div>
     <div class="card" id="hhHead"></div>
@@ -190,7 +185,7 @@
     <span class="unoff">Unofficial fan site, not affiliated with EuroLeague Basketball.</span>
   </div>
 </footer>
-<script src="propkit.js?v=202612281707"></script>
-<script src="app.js?v=202612281707"></script>
+<script src="propkit.js?v=202612282159"></script>
+<script src="app.js?v=202612282159"></script>
 </body>
 </html>
