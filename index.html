@@ -7,9 +7,9 @@
 <meta name="description" content="EuroLeague schedule, team matchups, defence vs position and every player's game log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="propkit.css?v=202612242326">
-<link rel="stylesheet" href="style.css?v=202612242326">
-<link rel="stylesheet" href="theme.css?v=202612242326">
+<link rel="stylesheet" href="propkit.css?v=202612281433">
+<link rel="stylesheet" href="style.css?v=202612281433">
+<link rel="stylesheet" href="theme.css?v=202612281433">
 <style>@media (min-width:900px){.sd-brand b{font-size:23px!important}}</style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preload" href="assets/wordmark.woff2" as="font" type="font/woff2" crossorigin>
@@ -155,47 +155,26 @@
 
   <!-- GAME LOG -->
   <section id="tab-teams" class="panel">
-    <div class="lab-tabs"><button data-tab="teams" class="on">Team stats</button><button data-tab="log">Player stats</button></div>
+    <div class="lab-tabs"><button data-tab="teams" class="on">Team stats</button><button data-tab="log">Player stats</button><button data-tab="duel">Head to head</button></div>
     <h2 class="h2 lab-h">Team stats</h2>
     <div class="card" id="tsLeague"></div>
-    <div class="card">
-      <div class="ts-head"><h2 class="h2">Compare any two teams</h2>
-        <div class="ts-ctl"><label class="fld">Team A <select id="tsA"></select></label><button class="ghost" id="tsSwap" aria-label="Swap teams">⇄</button><label class="fld">Team B <select id="tsB"></select></label></div></div>
-      <div id="tsCmp"></div>
-    </div>
   </section>
   <section id="tab-log" class="panel">
-    <div class="lab-tabs"><button data-tab="teams">Team stats</button><button data-tab="log" class="on">Player stats</button></div>
+    <div class="lab-tabs"><button data-tab="teams">Team stats</button><button data-tab="log" class="on">Player stats</button><button data-tab="duel">Head to head</button></div>
     <h2 class="h2 lab-h">Player stats</h2>
-    <div class="crumb" id="lCrumb"></div>
-    <div class="bar wrapbar">
-      <select id="lTeam" hidden></select>
-      <label class="fld">Position
-        <select id="lPos"><option value="">All</option><option value="G">Guard</option><option value="F">Forward</option><option value="C">Center</option></select>
-      </label>
-      <label class="fld grow">Player
-        <input id="lPlayer" list="lPlayers" placeholder="Search a player" autocomplete="off">
-        <datalist id="lPlayers"></datalist>
-      </label>
-      <label class="fld">Last
-        <select id="lLast"><option value="0">All games</option><option value="5">5</option><option value="10">10</option></select>
-      </label>
-      <button class="ghost" id="lReset">Reset</button>
-    </div>
-        <div id="propBox" class="prop">
-      <span class="prop-t">Prop check</span>
-      <select id="pStat" hidden></select><div id="pStats"></div>
-      <span>over</span>
-      <input id="pLine" type="number" step="1" min="0.5" value="9.5" inputmode="decimal">
-      <span id="pOut" class="prop-out"></span>
-      <span class="prop-view" id="pViewWrap">
-        <label class="mg-l">Min games <select id="pMin"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="8">8</option></select></label>
-      </span>
-    </div>
-    <div id="pDetail"></div>
-    <div id="logSummary" class="summary"></div>
-    <div class="tablewrap" id="logWrap"><table id="logTable" class="tbl"></table></div>
-    <p class="hint" id="logCount"></p>
+    <div id="lList"><input id="lPlayer" placeholder="Search a player" autocomplete="off" aria-label="Search a player"><div class="lseg" id="lPos" role="group" aria-label="Position"></div><select id="lTeam" aria-label="Team"></select></div>
+    <div id="logBody"></div>
+  </section>
+  <section id="tab-duel" class="panel">
+    <div class="lab-tabs"><button data-tab="teams">Team stats</button><button data-tab="log">Player stats</button><button data-tab="duel" class="on">Head to head</button></div>
+    <h2 class="h2 lab-h">Head to head</h2>
+    <div class="hh-pick"><label>Team 1<select id="hhA"></select></label><label>Team 2<select id="hhB"></select></label></div>
+    <div class="card" id="hhHead"></div>
+    <div class="card" id="hhMeet"></div>
+    <div class="card"><h2 class="h2">Records</h2><div id="hhRec"></div></div>
+    <div class="card"><h2 class="h2">Team comparison</h2><div id="hhCmp"></div></div>
+    <div class="card"><h2 class="h2">Defence vs position</h2><div id="hhDvp" class="dvp-grid"></div></div>
+    <div class="card"><h2 class="h2">Last 10 games</h2><div id="hhLast" class="hh-2"></div></div>
   </section>
 </main>
 
@@ -205,7 +184,7 @@
     <span class="unoff">Unofficial fan site, not affiliated with EuroLeague Basketball.</span>
   </div>
 </footer>
-<script src="propkit.js?v=202612242326"></script>
-<script src="app.js?v=202612242326"></script>
+<script src="propkit.js?v=202612281433"></script>
+<script src="app.js?v=202612281433"></script>
 </body>
 </html>
