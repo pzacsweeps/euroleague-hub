@@ -248,7 +248,7 @@ def build(raw):
                             round(row[P["sec"]] / 60, 1), row[P["pts"]], row[P["reb"]], row[P["ast"]],
                             row[P["fg3m"]], row[P["fg3a"]], row[P["start"]], row[P["stl"]],
                             row[P["blk"]], row[P["tov"]], row[P["pir"]],
-                            row[P["fgm"]], row[P["fga"]], row[P["ftm"]], row[P["fta"]], row[P["pf"]]])
+                            row[P["fgm"]], row[P["fga"]], row[P["ftm"]], row[P["fta"]], row[P["pf"]], row[P["oreb"]]])
 
     # ---- team season stats ----
     teams = {}
@@ -275,6 +275,7 @@ def build(raw):
             "opp_tpp": 100 * s(T["fg3m"], 1) / max(1, s(T["fg3a"], 1)),
             "opp_rpg": s(T["reb"], 1) / n,
             "form": last5,
+            "own": [round(s(i)) for i in range(len(T_FIELDS))], "opp": [round(s(i, 1)) for i in range(len(T_FIELDS))],   # season totals, for the team page
         }
     lower_better = {"oppg", "drtg", "tpg", "opp_tpp", "opp_rpg"}
     for k in ("ppg", "oppg", "diff", "pace", "ortg", "drtg", "rpg", "orpg", "apg", "spg", "bpg",
@@ -358,8 +359,9 @@ def build(raw):
         "players": plist,
         "logFields": ["round", "game", "utc", "team", "opp", "ha", "res", "id", "name", "pos", "min",
                       "pts", "reb", "ast", "fg3m", "fg3a", "start", "stl", "blk", "tov", "pir",
-                      "fgm", "fga", "ftm", "fta", "pf"],
+                      "fgm", "fga", "ftm", "fta", "pf", "oreb"],
         "log": log,
+        "box": {str(g["code"]): [[round(x) for x in box[str(g["code"])][sd]["total"]] for sd in ("home", "away")] for g in games if g["played"] and str(g["code"]) in box},
     }
     with open(OUT, "w") as f:
         json.dump(hub, f, separators=(",", ":"))

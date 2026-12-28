@@ -28,7 +28,7 @@
   // ---------- tabs ----------
   // Each tab switch is a step in the browser history, so Back / Forward move between tabs.
   // Every tab remembers its scroll position for when you come back to it.
-  const TABS = ['schedule', 'standings', 'matchup', 'log', 'injuries', 'teams', 'duel'], LAB = ['teams', 'log', 'duel'];
+  const TABS = ['schedule', 'standings', 'matchup', 'log', 'injuries', 'teams', 'team', 'duel'], LAB = ['teams', 'team', 'log', 'duel'];
   const tabScroll = {};
   let curTab = 'schedule';
   try { history.scrollRestoration = 'manual'; } catch (e) {}
@@ -126,11 +126,6 @@
   const ABR = { HTA: 'HAP', MUN: 'BAY', DUB: 'DUB', MAD: 'RMB', RED: 'CZV', ZAL: 'ZAL', PAN: 'PAO', PRS: 'PRS', BAS: 'BKN', OLY: 'OLY',
     BAR: 'BAR', IST: 'EFS', ASV: 'ASV', TEL: 'MTA', BES: 'BJK', PAM: 'VAL', ULK: 'FEN', VIR: 'VIR', PAR: 'PAR', MIL: 'MIL' };
   // ---------- links: box scores and team schedules from anywhere ----------
-  function openTeam(code) {
-    closeBox(); showTab('schedule'); state.team = code;
-    document.querySelectorAll('#teamChips .chip').forEach(x => x.classList.toggle('on', x.dataset.t === code));
-    renderSchedule(); window.scrollTo(0, 0);
-  }
   document.addEventListener('click', e => {
     const t = e.target.closest('a.tml'), bx = e.target.closest('a.bxl, tr.bxr');
     if (t) { e.preventDefault(); e.stopPropagation(); openTeam(t.dataset.t); }
@@ -234,9 +229,9 @@
     const form = t => `<div class="form">${(t.form || []).map(r => `<span class="${r}">${r}</span>`).join('')}</div>`;
     const d = g?.utc ? new Date(g.utc) : null;
     $('#mHead').innerHTML = `
-      <div class="mside" data-side="${esc(h)}">${crest(h, '')}<div class="nm"><a class="tml" data-t="${esc(h)}" title="Schedule & results">${esc(th.short)}</a></div><div class="rec">${th.w}-${th.l} · Home</div>${form(th)}</div>
+      <div class="mside" data-side="${esc(h)}">${crest(h, '')}<div class="nm"><a class="tml" data-t="${esc(h)}" title="Team page">${esc(th.short)}</a></div><div class="rec">${th.w}-${th.l} · Home</div>${form(th)}</div>
       <div class="vs">VS<small>${g ? (g.played ? `Final ${g.hs}-${g.as}` : d ? `${fmtDay(d)}, ${fmtTime(d)}` : '') : 'Custom'}</small>${g ? `<small>Round ${g.round}</small>` : ''}</div>
-      <div class="mside" data-side="${esc(a)}">${crest(a, '')}<div class="nm"><a class="tml" data-t="${esc(a)}" title="Schedule & results">${esc(ta.short)}</a></div><div class="rec">${ta.w}-${ta.l} · Away</div>${form(ta)}</div>`;
+      <div class="mside" data-side="${esc(a)}">${crest(a, '')}<div class="nm"><a class="tml" data-t="${esc(a)}" title="Team page">${esc(ta.short)}</a></div><div class="rec">${ta.w}-${ta.l} · Away</div>${form(ta)}</div>`;
 
     GP.pair = '';
     renderGameProps();
@@ -364,7 +359,7 @@
       <th class="hide-s">${nba ? 'PPG' : 'PF'}</th><th class="hide-s">${nba ? 'OPPG' : 'PA'}</th><th>${nba ? 'Diff' : '+/-'}</th><th class="hide-s">Home</th><th class="hide-s">Away</th><th class="t hide-s">Last ${5}</th><th>Strk</th></tr></thead><tbody>` +
       rows.map((r, i) => { const gb = ((lead.w - r.w) + (r.l - lead.l)) / 2, z = !zones ? '' : i < 6 ? 'po' : i < 10 ? 'pi' : '';
         const per = v => nba ? (r.gp ? (v / r.gp).toFixed(1) : '–') : v, df = nba ? (r.gp ? (r.diff / r.gp) : 0) : r.diff;
-        return `<tr class="${z}${zones && (i === 5 || i === 9) ? ' cut' : ''}"><td class="c rk">${i + 1}</td><td class="t tm">${crest(r.c)}<a class="tml nm" data-t="${esc(r.c)}" title="Schedule & results">${esc(short(r.c))}</a></td>${nba ? '' : `<td class="hide-s">${r.gp}</td>`}
+        return `<tr class="${z}${zones && (i === 5 || i === 9) ? ' cut' : ''}"><td class="c rk">${i + 1}</td><td class="t tm">${crest(r.c)}<a class="tml nm" data-t="${esc(r.c)}" title="Team page">${esc(short(r.c))}</a></td>${nba ? '' : `<td class="hide-s">${r.gp}</td>`}
           <td><b>${r.w}</b></td><td>${r.l}</td><td class="hide-s">${pct(r.pct)}</td>${nba ? `<td>${gb ? gb.toFixed(1) : '–'}</td>` : ''}
           <td class="hide-s">${per(r.pf)}</td><td class="hide-s">${per(r.pa)}</td><td class="${df > 0 ? 'sp' : df < 0 ? 'sn' : ''}">${df > 0 ? '+' : ''}${nba ? df.toFixed(1) : df}</td>
           <td class="hide-s">${r.hw}-${r.hl}</td><td class="hide-s">${r.aw}-${r.al}</td><td class="t hide-s last">${tags(r)}</td><td class="${r.strk[0] === 'W' ? 'sp' : r.strk[0] === 'L' ? 'sn' : ''}">${r.strk}</td></tr>`; }).join('') + '</tbody>';
@@ -558,7 +553,7 @@
             <span class="meta">${e.reason ? `<em>${esc(e.reason)}</em>` : 'No reason given'}${e.pid ? ` · ${n1(e.pts)} pts, ${n1(e.min)} min in ${e.gp} GP` : ' · no EuroLeague minutes'}</span></span>
           <span class="rt"><b>${esc(e.round)}</b>${e.back ? 'Back: ' + esc(e.back) : ''}</span>
         </div>`).join('');
-      return `<div class="injt"><div class="injt-h">${crest(c, '')}<a class="tml" data-t="${esc(c)}" title="Schedule & results">${esc(short(c))}</a>${nx}</div>${rows || '<p class="hint" style="padding:8px 0 2px">No players listed.</p>'}</div>`;
+      return `<div class="injt"><div class="injt-h">${crest(c, '')}<a class="tml" data-t="${esc(c)}" title="Team page">${esc(short(c))}</a>${nx}</div>${rows || '<p class="hint" style="padding:8px 0 2px">No players listed.</p>'}</div>`;
     }).join('');
     $('#injList').innerHTML = html || '<div class="empty">No players match these filters.</div>';
     $('#injList').querySelectorAll('.pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
@@ -609,8 +604,9 @@
   }
   function openPlayer(id) {
     if (!D.players.some(x => x.id === id)) return;
-    if (curTab === 'log') tabScroll.list = pl.id ? tabScroll.list : scrollY; else showTab('log');
-    pl.id = id; try { history.pushState({ tab: 'log' }, '', '#log?p=' + encodeURIComponent(id)); } catch (e) {}
+    const here = curTab === 'log';
+    if (here) tabScroll.list = pl.id ? tabScroll.list : scrollY; else showTab('log');
+    pl.id = id; try { history[here ? 'pushState' : 'replaceState']({ tab: 'log' }, '', '#log?p=' + encodeURIComponent(id)); } catch (e) {}
     renderLog(); window.scrollTo(0, 0);
   }
   const openLogFor = id => { const p = D.players.find(x => x.id === id); if (p && !hpOpen(p)) openPlayer(id); };
@@ -794,6 +790,115 @@
       <div class="tablewrap" style="border:0;background:none"><table class="gpl ts-tbl"><thead><tr><th>#</th><th class="t">Team</th><th>${esc(lab)}</th><th>W-L</th><th>Points</th><th>Allowed</th><th>Diff</th></tr></thead><tbody>${list.map((c, i) => { const t = T[c], df = (t.ppg ?? 0) - (t.oppg ?? 0);
         return `<tr><td><span class="cell ${rankCls(t.rank?.[key])}"><b>${t.rank?.[key] ?? i + 1}</b></span></td><td class="t"><span class="ts-t">${crest(c, '')}<a class="tml" data-t="${esc(c)}">${esc(short(c))}</a></span></td><td><b>${n1(t[key])}${suf}</b></td><td>${t.w}-${t.l}</td><td>${n1(t.ppg)}</td><td>${n1(t.oppg)}</td><td class="${df > 0 ? 'y' : df < 0 ? 'n' : ''}">${df > 0 ? '+' : ''}${n1(df)}</td></tr>`; }).join('')}</tbody></table></div>`;
   }
+  /* ---------- STATS LAB > TEAM PAGES ---------- */
+  const tp = { t: null, per: 'g', all: false };
+  const TF = ['pts', 'reb', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'pf', 'sec'];
+  const TS = {}, GMIN = 40, PERM = 40; let GT = null;
+  const poss = x => x.fga - x.oreb + x.tov + 0.44 * x.fta;
+  // season totals of a team and of its opponents, with points by quarter
+  function tsum(t) {
+    if (TS[t]) return TS[t];
+    const z = a => Object.fromEntries(TF.map((k, i) => [k, a ? a[i] : 0])), own = z(T[t].own), opp = z(T[t].opp), g = T[t].gp || 0;
+    const q = [own, opp].map(x => (x.q = [0, 0, 0, 0], x.qn = 0, x.g = g, x));
+    D.games.forEach(m => { if (!m.played || !m.q || (m.home !== t && m.away !== t)) return; const h = m.home === t; [m.q[h ? 'home' : 'away'], m.q[h ? 'away' : 'home']].forEach((l, i) => { for (let j = 0; j < 4; j++) q[i].q[j] += l[j] || 0; q[i].qn++; }); });
+    const p = (poss(own) + poss(opp)) / 2; own.poss = opp.poss = p; own.r = opp; opp.r = own;
+    return TS[t] = { own, opp, g };
+  }
+  const P = (a, b) => x => b(x) ? 100 * a(x) / b(x) : NaN;
+  // [name, value, format, better when high (1), low (-1) or neither (0), shown per game]
+  const EFG = x => 100 * (x.fgm + 0.5 * x.fg3m) / x.fga, FOUR = [['Points per 100 possessions', x => 100 * x.pts / x.poss, '1', 1], ['Effective FG%', EFG, '%', 1], ['Turnovers per 100 plays', x => 100 * x.tov / (x.fga + 0.44 * x.fta + x.tov), '1', -1], ['Offensive rebounds won', x => 100 * x.oreb / (x.oreb + x.r.dreb), '%', 1], ['Free throws made per 100 shots', x => 100 * x.ftm / x.fga, '1', 1]];
+  const ROWS = [['Shooting'], ['Points', x => x.pts, '0', 1, 1], ['Field goals made', x => x.fgm, '0', 1, 1], ['Field goals tried', x => x.fga, '0', 0, 1], ['Field goal %', P(x => x.fgm, x => x.fga), '%', 1], ['3 pointers made', x => x.fg3m, '0', 1, 1], ['3 pointers tried', x => x.fg3a, '0', 0, 1], ['3 point %', P(x => x.fg3m, x => x.fg3a), '%', 1],
+    ['2 pointers made', x => x.fgm - x.fg3m, '0', 1, 1], ['2 pointers tried', x => x.fga - x.fg3a, '0', 0, 1], ['2 point %', P(x => x.fgm - x.fg3m, x => x.fga - x.fg3a), '%', 1], ['Free throws made', x => x.ftm, '0', 1, 1], ['Free throws tried', x => x.fta, '0', 1, 1], ['Free throw %', P(x => x.ftm, x => x.fta), '%', 1],
+    ['Rebounds and the rest'], ['Rebounds', x => x.reb, '0', 1, 1], ['Offensive rebounds', x => x.oreb, '0', 1, 1], ['Defensive rebounds', x => x.dreb, '0', 1, 1], ['Assists', x => x.ast, '0', 1, 1], ['Steals', x => x.stl, '0', 1, 1], ['Blocks', x => x.blk, '0', 1, 1], ['Turnovers', x => x.tov, '0', -1, 1], ['Fouls', x => x.pf, '0', -1, 1],
+    ['Points by quarter'], ...[0, 1, 2, 3].map(i => [['1st', '2nd', '3rd', '4th'][i] + ' quarter', x => x.q[i] / x.qn, '1', 1]), ['1st half', x => (x.q[0] + x.q[1]) / x.qn, '1', 1], ['2nd half', x => (x.q[2] + x.q[3]) / x.qn, '1', 1]];
+  const tmf = (v, f) => v == null || !isFinite(v) ? '–' : f === '0' ? Math.round(v).toLocaleString('en-US') : v.toFixed(1) + (f === '%' ? '%' : '');
+  const NT = () => Object.keys(T).length;
+  const trank = (t, side, f, hi) => { const me = f(tsum(t)[side]); if (!isFinite(me)) return null; const d = (side === 'own' ? 1 : -1) * (hi || 1); return 1 + Object.keys(T).filter(c => { const v = T[c].gp ? f(tsum(c)[side]) : NaN; return isFinite(v) && (v - me) * d > 1e-9; }).length; };
+  const trk = (r, hi) => r == null ? '' : hi === 0 ? `<span class="pk-rk">${PK.ord(r)}</span>` : PK.rank(r, NT());
+  const sect = (id, title, body, r = '') => `<section class="card tm-s" id="tm-${id}"><div class="tm-t"><h2 class="h2">${title}</h2>${r}</div>${body}</section>`;
+  const seg = (id, l, on) => `<div class="lseg sm" id="${id}">${l.map(([v, n]) => `<button data-v="${v}" class="${v === on ? 'on' : ''}" aria-pressed="${v === on}">${n}</button>`).join('')}</div>`;
+  // what every team did in every game, from the player lines
+  function gtot() { if (GT) return GT; GT = {}; L.forEach(r => { const k = r.game + '|' + r.team, x = GT[k] ||= { min: 0, pts: 0, reb: 0, oreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fgm: 0, fga: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, pf: 0 }; for (const f in x) x[f] += r[f] || 0; }); return GT; }
+  // the official team line of every game (in the EuroLeague it also counts team rebounds and turnovers)
+  const BX = {}, gbox = (g, t) => BX[g + '|' + t] ||= (l => l && Object.fromEntries(TF.map((k, i) => [k, l[i]])))(D.box?.[g]?.[T_SIDE(g, t)]);
+  const T_SIDE = (g, t) => D.games.find(x => x.code == g).home === t ? 0 : 1;
+  function statBox(t) {
+    const { own, opp, g } = tsum(t), cut = ROWS.findIndex(x => x[0] === 'Rebounds and the rest');
+    const tb = l => `<table class="ld tm-st"><thead><tr><th class="t"></th><th>${esc(short(t))}</th><th>Rank</th><th>Opp</th><th>Rank</th></tr></thead><tbody>${l.map(([n, f, m, hi, pg]) => { if (!f) return `<tr class="gr"><td class="t" colspan="5">${n}</td></tr>`;
+      const v = x => pg && tp.per !== 't' ? tmf(f(x) / g, '1') : tmf(f(x), m); return `<tr><td class="t">${n}</td><td class="v">${v(own)}</td><td>${trk(trank(t, 'own', f, hi), hi)}</td><td class="v">${v(opp)}</td><td>${trk(trank(t, 'opp', f, hi), hi)}</td></tr>`; }).join('')}</tbody></table>`;
+    return `<div class="tm-2 in">${tb(ROWS.slice(0, cut))}${tb(ROWS.slice(cut))}</div>`;
+  }
+  function fourBox(t) {
+    const { own, opp } = tsum(t), pace = x => x.poss / (x.sec / 60) * GMIN;
+    return `<div class="ldw"><table class="ld tm-cv"><thead><tr><th class="t"></th><th colspan="2" class="gh">Offence</th><th colspan="2" class="gh">Defence</th></tr></thead><tbody>${FOUR.map(([n, f, m, hi]) => `<tr><td class="t">${n}</td><td class="v">${tmf(f(own), m)}</td><td>${trk(trank(t, 'own', f, hi))}</td><td class="v">${tmf(f(opp), m)}</td><td>${trk(trank(t, 'opp', f, hi))}</td></tr>`).join('')}
+      <tr><td class="t">Pace, possessions per game</td><td class="v">${tmf(pace(own), '1')}</td><td>${trk(trank(t, 'own', pace, 0), 0)}</td><td></td><td></td></tr></tbody></table></div>`;
+  }
+  function injBox(t) {
+    const l = INJ ? (INJ.teams[t] || []) : [];
+    return l.length ? `<div class="tm-inj"><table class="ld"><tbody>${l.map(e => `<tr><td class="no">${esc(e.pos || '')}</td><td class="t">${e.pid ? `<a class="pl-a" data-pl="${esc(e.pid)}">${esc(e.name)}</a>` : esc(e.name)}</td><td class="t in">${esc(e.reason || '')}${e.back ? `<small>${esc(e.back)}</small>` : ''}</td><td><span class="st-pill st-${esc(e.status)}">${esc(e.status)}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">No players listed.</p>';
+  }
+  function splitBox(t) {
+    const gs = teamGames(t), C = [['PTS', (o, p, n) => o.pts / n], ['OPP', (o, p, n) => p.pts / n], ['FG%', o => 100 * o.fgm / o.fga], ['3P%', o => 100 * o.fg3m / o.fg3a], ['REB', (o, p, n) => o.reb / n], ['AST', (o, p, n) => o.ast / n], ['TOV', (o, p, n) => o.tov / n]];
+    const S = [['Season', gs], ['Last 5', gs.slice(-5)], ['Last 10', gs.slice(-10)], ['Home', gs.filter(x => x.home)], ['Away', gs.filter(x => !x.home)], ['Decided by 5 or less', gs.filter(x => Math.abs(x.margin) <= 5)], ['In wins', gs.filter(x => x.margin > 0)], ['In losses', gs.filter(x => x.margin < 0)]].filter(x => x[1].length);
+    const add = (l, k) => l.reduce((a, x) => { const v = gbox(x.g.code, k ? x.oppCode : t); if (v) for (const f in v) a[f] = (a[f] || 0) + v[f]; return a; }, {});
+    return `<div class="tablewrap ldw"><table class="ld tmt"><thead><tr><th class="t"></th><th>W-L</th>${C.map(c => `<th>${c[0]}</th>`).join('')}<th>Diff</th></tr></thead><tbody>${S.map(([l, x]) => { const o = add(x), p = add(x, 1), w = x.filter(y => y.margin > 0).length, d = (o.pts - p.pts) / x.length; return `<tr><td class="t">${l}</td><td class="v">${w}-${x.length - w}</td>${C.map(c => `<td>${tmf(c[1](o, p, x.length), '1')}</td>`).join('')}<td class="${d > 0 ? 'res-W' : 'res-L'}">${d > 0 ? '+' : ''}${tmf(d, '1')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  const dstr = g => g.utc ? new Date(g.utc).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : gDate(g);
+  function schedBox(t) {
+    const gs = D.games.filter(g => g.home === t || g.away === t).sort((a, b) => (a.utc || 'z').localeCompare(b.utc || 'z')), np = gs.filter(g => g.played).length; let w = 0, l = 0;
+    const five = x => x ? [(100 * x.fgm / x.fga).toFixed(1), (100 * x.fg3m / (x.fg3a || 1)).toFixed(1), x.reb, x.ast, x.tov] : ['', '', '', '', ''], H = ['FG%', '3P%', 'REB', 'AST', 'TOV'];
+    return `<div class="tablewrap ldw"><table class="ld tmt tm-sc"><thead><tr><th class="t" colspan="4"></th><th colspan="5" class="gh">${esc(short(t))}</th><th colspan="5" class="gh">Opponent</th></tr><tr><th class="t">Date</th><th class="t">Opponent</th><th>Result</th><th>Rec</th>${H.map(h => `<th>${h}</th>`).join('').repeat(2)}</tr></thead><tbody>${gs.map((g, i) => { const home = g.home === t, o = home ? g.away : g.home, hid = i < np - 10 || i >= np + 6 ? ' hidden' : '', op = `<span class="ld-o"><i>${home ? 'vs' : '@'}</i>${crest(o, '')}${esc(short(o))}</span>`;
+      if (!g.played) return `<tr class="go" data-ng="${esc(g.code)}"${hid}><td class="t">${dstr(g)}</td><td class="t">${op}</td><td class="t" colspan="12">${g.utc ? fmtTime(new Date(g.utc)) : 'TBC'}</td></tr>`;
+      const a = home ? g.hs : g.as, b = home ? g.as : g.hs, r = a > b ? 'W' : 'L'; a > b ? w++ : l++;
+      return `<tr class="bxr" data-g="${esc(g.code)}" title="Box score"${hid}><td class="t">${dstr(g)}</td><td class="t">${op}</td><td><span class="res-${r}">${r}</span> ${a}-${b}</td><td>${w}-${l}</td>${[...five(gbox(g.code, t)), ...five(gbox(g.code, o))].map((x, j) => `<td class="${j === 5 ? 'gl' : ''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>${gs.length > 16 ? `<button class="ghost tm-all">Show all ${gs.length} games</button>` : ''}`;
+  }
+  function rosterRows(t) {
+    const by = {}; L.forEach(r => { if (r.team === t) (by[r.id] ||= []).push(r); }); const G = gtot();
+    return Object.entries(by).map(([id, rs]) => { const s = {}; ['min', 'pts', 'reb', 'oreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'pir', 'start'].forEach(k => s[k] = rs.reduce((a, r) => a + (+r[k] || 0), 0)); s.dreb = s.reb - s.oreb;
+      const m = {}, o = {}; rs.forEach(r => { const a = G[r.game + '|' + t], b = G[r.game + '|' + r.opp]; for (const f in a) { m[f] = (m[f] || 0) + a[f]; o[f] = (o[f] || 0) + (b ? b[f] : 0); } });
+      return { id, name: rs.at(-1).name, pos: rs.at(-1).pos, n: rs.length, s, m, o }; }).sort((a, b) => b.s.min / b.n * Math.min(1, b.n / 5) - a.s.min / a.n * Math.min(1, a.n / 5));
+  }
+  function rosterBox(t) {
+    const rows = rosterRows(t), pc = (a, b) => b ? (100 * a / b).toFixed(1) : '', a = tp.per === 'a';
+    const base = [['MIN', s => s.min], ['PTS', s => s.pts], ['FG', s => s.fgm], ['FGA', s => s.fga], ['FG%', s => pc(s.fgm, s.fga), 1], ['3P', s => s.fg3m], ['3PA', s => s.fg3a], ['3P%', s => pc(s.fg3m, s.fg3a), 1], ['FT', s => s.ftm], ['FTA', s => s.fta], ['FT%', s => pc(s.ftm, s.fta), 1], ['OREB', s => s.oreb], ['DREB', s => s.dreb], ['REB', s => s.reb], ['AST', s => s.ast], ['STL', s => s.stl], ['BLK', s => s.blk], ['TOV', s => s.tov], ['PF', s => s.pf], ['PIR', s => s.pir]];
+    const sh = (s, m) => s.min / (m.min / 5);
+    const adv = [['MIN', x => (x.s.min / x.n).toFixed(1)], ['TS%', ({ s }) => pc(s.pts, 2 * (s.fga + 0.44 * s.fta)), 'True shooting %'], ['eFG%', ({ s }) => pc(s.fgm + 0.5 * s.fg3m, s.fga), 'Effective field goal %'], ['3PA rate', ({ s }) => pc(s.fg3a, s.fga), 'Share of his shots that are 3 pointers'], ['FT rate', ({ s }) => pc(s.fta, s.fga), 'Free throws tried per 100 shots'],
+      ['USG%', ({ s, m }) => pc((s.fga + 0.44 * s.fta + s.tov) * (m.min / 5), s.min * (m.fga + 0.44 * m.fta + m.tov)), 'Share of team plays he finished while on the floor'], ['AST%', ({ s, m }) => pc(s.ast, sh(s, m) * m.fgm - s.fgm), 'Share of teammate baskets he assisted while on the floor'], ['OREB%', ({ s, m, o }) => pc(s.oreb, sh(s, m) * (m.oreb + o.reb - o.oreb)), 'Share of offensive rebounds while on the floor'], ['DREB%', ({ s, m, o }) => pc(s.dreb, sh(s, m) * (m.reb - m.oreb + o.oreb)), 'Share of defensive rebounds while on the floor'], ['TOV%', ({ s }) => pc(s.tov, s.fga + 0.44 * s.fta + s.tov), 'Turnovers per 100 plays'], ['STL per ' + PERM, ({ s }) => (s.stl / s.min * PERM).toFixed(1)], ['BLK per ' + PERM, ({ s }) => (s.blk / s.min * PERM).toFixed(1)]];
+    const C = a ? adv : base, val = (x, c) => { if (a) return c[1](x); if (c[2]) return c[1](x.s); const v = c[1](x.s); return tp.per === 't' ? Math.round(v) : (tp.per === 'm' ? (c[0] === 'MIN' ? v / x.n : v / x.s.min * PERM) : v / x.n).toFixed(1); };
+    return `<div class="tablewrap ldw"><table class="ld tmt tm-ro"><thead><tr><th class="t">Player</th><th>Pos</th><th>GP</th><th>GS</th>${C.map(c => `<th${a && c[2] ? ` title="${c[2]}"` : ''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr><td class="t"><a class="pl-a" data-pl="${esc(x.id)}">${esc(x.name)}</a></td><td>${x.pos}</td><td>${x.n}</td><td>${x.s.start}</td>${C.map(c => { const v = val(x, c); return `<td class="${c[0] === 'PTS' ? 'v' : +v === 0 ? 'z' : ''}">${v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  const EASTC = [];
+  function place(t) { const c = EASTC.length ? Object.keys(T).filter(x => EASTC.includes(x) === EASTC.includes(t)) : Object.keys(T), i = standings(c).findIndex(r => r.c === t); return PK.ord(i + 1) + (EASTC.length ? ' in the ' + (EASTC.includes(t) ? 'East' : 'West') : ' in the EuroLeague'); }
+  function teamPage(t) {
+    const { own, opp, g } = tsum(t), x = T[t], ng = nextGameOf(t), gs = teamGames(t), rec = f => { const l = gs.filter(f), w = l.filter(y => y.margin > 0).length; return w + '-' + (l.length - w); };
+    const tile = (l, v, r) => `<div><span>${l}</span><b>${v}</b><i>${r ? trk(r) : ''}</i></div>`, nav = [['inj', 'Injuries'], ['four', 'Four factors'], ['stats', 'Team stats'], ['split', 'Splits'], ['sched', 'Schedule'], ['roster', 'Players']];
+    const net = c => 100 * (tsum(c).own.pts - tsum(c).opp.pts) / tsum(c).own.poss;
+    return `<div class="card tm-h">${crest(t, '')}<div class="tm-n"><b>${esc(x.name || short(t))}</b><span>${x.w}-${x.l} · ${place(t)}</span><span class="form">${(x.form || []).map(r => `<span class="${r}">${r}</span>`).join('')}</span></div>${ng ? `<a class="pl-n" data-ng="${esc(ng.code)}"><span>Next game</span><b>${ng.home === t ? 'vs' : '@'} ${esc(short(ng.home === t ? ng.away : ng.home))}</b><i>${ng.utc ? dstr(ng) + ', ' + fmtTime(new Date(ng.utc)) : ''}</i></a>` : ''}</div>
+      <div class="pl-k tm-k">${tile('Points per game', tmf(own.pts / g, '1'), trank(t, 'own', y => y.pts / y.g, 1))}${tile('Points allowed', tmf(opp.pts / g, '1'), trank(t, 'opp', y => y.pts / y.g, 1))}${tile('Net rating', (net(t) > 0 ? '+' : '') + tmf(net(t), '1'), 1 + Object.keys(T).filter(c => T[c].gp && net(c) > net(t)).length)}${tile('Home', rec(y => y.home))}${tile('Away', rec(y => !y.home))}${tile('Last 10', rec((y, i) => i >= gs.length - 10))}</div>
+      <nav class="tm-nav">${nav.map(([k, l]) => `<button data-j="${k}">${l}</button>`).join('')}</nav>
+      <div class="tm-2">${sect('inj', 'Injury report', injBox(t))}${sect('four', 'Ratings and four factors', fourBox(t))}</div>
+      ${sect('stats', 'Team stats and rankings', statBox(t), seg('tmPer', [['t', 'Total'], ['g', 'Per game']], tp.per === 't' ? 't' : 'g'))}
+      ${sect('split', 'Splits', splitBox(t))}
+      ${sect('sched', 'Schedule and results', schedBox(t))}
+      ${sect('roster', 'Players', rosterBox(t), seg('tmPl', [['g', 'Per game'], ['m', 'Per ' + PERM + ' minutes'], ['t', 'Total'], ['a', 'Advanced']], tp.per))}`;
+  }
+  const GROUPS = () => EASTC.length ? [['Eastern Conference', Object.keys(T).filter(c => EASTC.includes(c))], ['Western Conference', Object.keys(T).filter(c => !EASTC.includes(c))]] : [['EuroLeague', Object.keys(T)]];
+  function renderTeamPage() {
+    if (!T || !L) return;
+    const s = $('#tmPick'); if (!s.options.length) s.innerHTML = '<option value="">All teams</option>' + Object.keys(T).sort((a, b) => short(a).localeCompare(short(b))).map(c => `<option value="${c}">${esc(T[c].name || short(c))}</option>`).join(''); s.value = tp.t || '';
+    $('#tmBody').innerHTML = tp.t && T[tp.t] ? teamPage(tp.t) : `<div class="tm-grid two">${GROUPS().map(([n, c]) => `<div class="card"><h2 class="h2">${n}</h2>${standings(c).map((r, i) => `<a class="tml tm-c" data-t="${esc(r.c)}"><i>${i + 1}</i>${crest(r.c, '')}<b>${esc(T[r.c].name || short(r.c))}</b><span>${r.w}-${r.l}</span></a>`).join('')}</div>`).join('')}</div>`;
+  }
+  const tFromUrl = () => { const t = new URLSearchParams(location.hash.split('?')[1] || '').get('t'); return T && T[t] ? t : null; };
+  function openTeam(t) { const here = curTab === 'team'; closeBox(); if (!here) showTab('team'); tp.t = t || null; try { history[here ? 'pushState' : 'replaceState']({ tab: 'team' }, '', '#team' + (t ? '?t=' + t : '')); } catch (e) {} renderTeamPage(); window.scrollTo(0, 0); }
+  window.addEventListener('popstate', () => { if (curTab === 'team') { tp.t = tFromUrl(); renderTeamPage(); } });
+  document.addEventListener('change', e => { if (e.target.id === 'tmPick') openTeam(e.target.value || null); });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-pl]'); if (a) { openPlayer(a.dataset.pl); return; }
+    const j = e.target.closest('.tm-nav [data-j]'); if (j) { const x = $('#tm-' + j.dataset.j); if (x) window.scrollTo({ top: x.getBoundingClientRect().top + scrollY - (innerWidth < 900 ? 64 : 14), behavior: 'smooth' }); return; }
+    const al = e.target.closest('.tm-all'); if (al) { al.previousElementSibling.querySelectorAll('tr[hidden]').forEach(r => r.hidden = false); al.remove(); return; }
+    const p = e.target.closest('#tmPer button, #tmPl button'); if (p) { tp.per = p.dataset.v; const y = scrollY; renderTeamPage(); window.scrollTo(0, y); }
+  });
+
   /* ---------- STATS LAB > HEAD TO HEAD: any two teams ---------- */
   const hh = { a: null, b: null };
   function renderDuel() {
@@ -855,7 +960,7 @@
   const curGame = () => D.games.find(g => String(g.code) === String($('#mGame').value));
   function labGrp() { const ic = document.querySelector('.tabs button[data-tab="teams"] svg')?.outerHTML || '';
     return `<div class="sd-grp${LAB.includes(curTab) ? ' on' : ''}"><button class="sd-main" data-tab="teams">${ic}<span>Stats Lab</span></button>
-      ${[['teams', 'Team stats'], ['log', 'Player stats'], ['duel', 'Head to head']].map(([t, l]) => `<button class="sd-sub${curTab === t ? ' on' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>`; }
+      ${[['teams', 'Team stats'], ['team', 'Team pages'], ['log', 'Player stats'], ['duel', 'Head to head']].map(([t, l]) => `<button class="sd-sub${curTab === t ? ' on' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>`; }
   function renderSide() {
     const side = $('#side'); if (!side || !D) return;
     const icon = t => document.querySelector(`.tabs button[data-tab="${t}"] svg`)?.outerHTML || '';
@@ -890,7 +995,7 @@
     showTab(b.dataset.back); });
   // keep the menu and breadcrumbs in step with whatever changes
   const after = f => function () { const r = f.apply(this, arguments); try { renderSide(); renderCrumbs(); } catch (err) { console.error(err); } return r; };
-  showTab = after((f => function (n) { const r = f.apply(this, arguments); if (n === 'teams') renderTeams(); if (n === 'duel') renderDuel(); if (n === 'log' && !arguments[1] && L) { pl.id = null; if (!pl.keep) { pl.q = pl.pos = pl.team = $('#lPlayer').value = $('#lTeam').value = ''; pl.n = 50; } renderLog(); } document.querySelector('.tabs button[data-tab="teams"]')?.classList.toggle('on', LAB.includes(n)); return r; })(showTab)); showSub = after((f => function () { const r = f.apply(this, arguments); renderHP(); headPick(); return r; })(showSub)); renderMatchup = after(renderMatchup);  renderStandings = after(renderStandings);
+  showTab = after((f => function (n) { const r = f.apply(this, arguments); if (n === 'teams') renderTeams(); if (n === 'duel') renderDuel(); if (n === 'team' && T && L) { if (!arguments[1]) tp.t = null; renderTeamPage(); } if (n === 'log' && !arguments[1] && L) { pl.id = null; if (!pl.keep) { pl.q = pl.pos = pl.team = $('#lPlayer').value = $('#lTeam').value = ''; pl.n = 50; } renderLog(); } document.querySelector('.tabs button[data-tab="teams"]')?.classList.toggle('on', LAB.includes(n)); return r; })(showTab)); showSub = after((f => function () { const r = f.apply(this, arguments); renderHP(); headPick(); return r; })(showSub)); renderMatchup = after(renderMatchup);  renderStandings = after(renderStandings);
   document.addEventListener('click', e => { if (e.target.closest('#stConf button')) setTimeout(renderSide, 0); });
 
   // ---------- boot ----------
@@ -909,8 +1014,9 @@
       initSchedule(); initMatchup(); renderStandings(); initLog(); initInjuries(); initInjRun();
     const h = location.hash.replace('#', '').split('?')[0], pid = pidFromUrl();
     if (h === 'log' && pid) { pl.id = pid; renderLog(); }
+    if (h === 'team') tp.t = tFromUrl();
     showTab(TABS.includes(h) ? h : 'schedule', true);
-      try { history.replaceState({ tab: curTab }, '', '#' + curTab + (curTab === 'log' && pl.id ? '?p=' + encodeURIComponent(pl.id) : '')); } catch (e) {}
+      try { history.replaceState({ tab: curTab }, '', '#' + curTab + (curTab === 'log' && pl.id ? '?p=' + encodeURIComponent(pl.id) : curTab === 'team' && tp.t ? '?t=' + tp.t : '')); } catch (e) {}
     });
   }).catch(err => {
     $('#schedList').innerHTML = `<div class="empty">Couldn't load the data (${esc(err.message)}).</div>`;
