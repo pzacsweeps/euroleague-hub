@@ -391,6 +391,31 @@ table.ld{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .pl-sug a{display:flex;align-items:center;gap:10px;padding:9px 12px;color:#e6edf3;cursor:pointer}.pl-sug a:hover,.pl-sug a:first-child{background:#1e2630}.pl-sug a:hover{text-decoration:none}.pl-sug img{width:22px!important;height:22px!important;object-fit:contain;flex:none}.pl-sug b{font-weight:500;flex:1;min-width:0}.pl-sug span{color:#8b949e;font-size:13px;white-space:nowrap}
 .tm-f{display:flex;flex-wrap:wrap;gap:10px 0;margin:10px 0 0}.tm-f>div{padding:0 22px;border-left:1px solid #2b333f}.tm-f>div:first-child{padding-left:0;border-left:0}.tm-f dt{font-size:12.5px;color:#8b949e}.tm-f dd{margin:1px 0 0;font-size:16.5px;font-weight:600;color:#e6edf3}
 .tm-c{padding:11px 6px}
-#pl-car,#plCar{display:grid;gap:18px;margin:0 0 18px}#pl-car>*,#plCar>*{margin:0!important;min-width:0}#pl-car:empty,#plCar:empty{display:none}
 @media (max-width:700px){.tm-h .tm-n{flex:1 1 calc(100% - 80px)}.tm-inj td:nth-child(1){width:34px}.tm-inj td.in{width:25%}.tm-inj td:last-child{width:112px}.tm-inj table{table-layout:fixed;width:100%}.tm-f{display:grid;grid-template-columns:auto auto auto 1fr;gap:0}.tm-f>div{padding:0 11px}.tm-f dt{font-size:11.5px}.tm-f dd{font-size:14.5px}}
 .tm-grid.three{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}.tm-grid.one{display:block}@media (min-width:700px){.tm-grid.one .card{display:grid;grid-template-columns:repeat(2,1fr);column-gap:34px}.tm-grid.one .h2{grid-column:1/-1}}
+/* player pages: sections, advanced lists; team names everywhere open the team page */
+.tml{cursor:pointer}span.tml:hover{text-decoration:underline;text-underline-offset:3px}
+.pk-adv td.t{white-space:normal}.pk-adv th:nth-child(2),.pk-adv th:nth-child(3){width:86px}
+#pl-body>.tm-nav,#logBody>.tm-nav{margin:0 0 18px}
+.pickb{margin:14px auto 0;justify-content:center;display:flex!important;width:max-content;max-width:100%}.pickb button{display:flex;align-items:center;gap:8px}.pickb img{width:20px!important;height:20px!important;object-fit:contain}
+:root{--hub:#ff8a1f}.pa-z{margin-top:18px}
+/* top line, second version: lettering of the logo, slanted marker in the colour of the hub */
+.pl-n .tml{display:inline!important;font:inherit!important;color:inherit!important}
+@media (min-width:900px){
+  body{padding-top:60px!important}body.hx2{padding-top:102px!important}
+  .hx-a{background:linear-gradient(180deg,#10161e,#0a0e13);border-bottom:0;box-shadow:inset 0 -2px 0 #1d242e;position:relative}
+  .hx-a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent 4%,var(--hub) 28%,var(--hub) 34%,transparent 62%);opacity:.9}
+  .hx-a .hx-in{height:60px}.hx-l,.hx-l img{height:39px}
+  .hx-a nav{gap:6px;align-items:center}
+  .hx-a nav button{position:relative;z-index:0;font:italic 600 17px/1 Kanit,var(--font);letter-spacing:.01em;color:#aeb8c5;height:36px;padding:0 18px}
+  .hx-a nav button::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-14deg);border-radius:3px;background:transparent;transition:background .15s}
+  .hx-a nav button:hover,.hx-a nav button.pk{color:#fff}.hx-a nav button:hover::before,.hx-a nav button.pk::before{background:#1e2732}
+  .hx-a nav button.on{color:#0a0e13;font-weight:700;box-shadow:none}.hx-a nav button.on::before{background:var(--hub)}
+  .hx-b{background:#121820}.hx-b .hx-in{gap:30px}
+  .hx-b button{position:relative;font:500 15px Kanit,var(--font);color:#9aa4b2}.hx-b button.on{font-weight:500;color:#fff;box-shadow:none}
+  .hx-b button.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--hub);transform:skewX(-30deg)}
+}
+@media (max-width:899px){.brand .logo,.lgo .logo{height:38px!important}.tabbar .tab span,.tabbar button span{font-family:Kanit,var(--font)!important;font-weight:500!important}.lab-tabs button{font-family:Kanit,var(--font)!important;font-weight:500!important}}
+.crumb .here .tml::before,.crumb .here .tml::after{content:none!important}.crumb .here .tml{margin:0!important;padding:0!important}
+#pickB{grid-column:1/-1}.h2 .tml+*,h3 .tml+*{margin-left:0}
+@media (max-width:700px){.tm-2.in .pk-adv+.pk-adv thead{display:none}.pa-z th,.pa-z td{padding-left:4px!important;padding-right:4px!important}}

@@ -28,7 +28,7 @@
   // ---------- tabs ----------
   // Each tab switch is a step in the browser history, so Back / Forward move between tabs.
   // Every tab remembers its scroll position for when you come back to it.
-  const TABS = ['schedule', 'standings', 'matchup', 'log', 'injuries', 'teams', 'team', 'duel'], LAB = ['teams', 'team', 'log', 'duel'];
+  const TABS = ['schedule', 'standings', 'matchup', 'log', 'teams', 'team', 'duel'], LAB = ['teams', 'team', 'log', 'duel'];
   const tabScroll = {};
   let curTab = 'schedule';
   try { history.scrollRestoration = 'manual'; } catch (e) {}
@@ -57,8 +57,7 @@
     $('#rNext').onclick = () => step(1);
     const chips = $('#teamChips');
     const codes = Object.keys(T).sort((a, b) => short(a).localeCompare(short(b)));
-    chips.innerHTML = `<button class="chip all on" data-t="">All teams</button>` +
-      codes.map(c => `<button class="chip" data-t="${c}">${crest(c)}${esc(short(c))}</button>`).join('');
+    chips.innerHTML = codes.map(c => `<button class="chip tml" title="Team page" data-t="${c}">${crest(c)}${esc(short(c))}</button>`).join('');
     chips.onclick = e => {
       const b = e.target.closest('.chip'); if (!b) return;
       state.team = b.dataset.t;
@@ -83,9 +82,9 @@
     }
     const c = el('div', 'game');
     c.innerHTML = `
-      <div class="tm ${g.played && !hw ? 'lose' : ''}">${crest(g.home)}<span class="nm">${esc(short(g.home))}</span><span class="rec">${rec(g.home)}</span></div>
+      <div class="tm ${g.played && !hw ? 'lose' : ''}">${crest(g.home)}<span class="nm">${tname(g.home)}</span><span class="rec">${rec(g.home)}</span></div>
       <div class="sc ${hw ? 'win' : ''}">${g.played ? g.hs : ''}</div>
-      <div class="tm ${g.played && !aw ? 'lose' : ''}">${crest(g.away)}<span class="nm">${esc(short(g.away))}</span><span class="rec">${rec(g.away)}</span></div>
+      <div class="tm ${g.played && !aw ? 'lose' : ''}">${crest(g.away)}<span class="nm">${tname(g.away)}</span><span class="rec">${rec(g.away)}</span></div>
       <div class="sc ${aw ? 'win' : ''}">${g.played ? g.as : ''}</div>
       <div class="gmeta"><span class="when">${forTeam ? 'R' + g.round + ' · ' : ''}${d ? (forTeam ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' · ' : '') + fmtTime(d) : 'TBC'}</span><span>${tag || esc(g.venue || '')}</span></div>`;
     c.onclick = () => { if (g.played) openBox(g.code); else { setMatchup(g.home, g.away, g.code); showTab('matchup'); } };
@@ -125,9 +124,10 @@
   // usual three-letter abbreviations (the league's own club codes are mostly internal ones: IST, ULK, PAM...)
   const ABR = { HTA: 'HAP', MUN: 'BAY', DUB: 'DUB', MAD: 'RMB', RED: 'CZV', ZAL: 'ZAL', PAN: 'PAO', PRS: 'PRS', BAS: 'BKN', OLY: 'OLY',
     BAR: 'BAR', IST: 'EFS', ASV: 'ASV', TEL: 'MTA', BES: 'BJK', PAM: 'VAL', ULK: 'FEN', VIR: 'VIR', PAR: 'PAR', MIL: 'MIL' };
+  const tname = (c, x) => `<span class="tml" data-t="${esc(c)}">${x || esc(short(c))}</span>`;
   // ---------- links: box scores and team schedules from anywhere ----------
   document.addEventListener('click', e => {
-    const t = e.target.closest('a.tml'), bx = e.target.closest('a.bxl, tr.bxr');
+    const t = e.target.closest('.tml[data-t]'), bx = e.target.closest('a.bxl, tr.bxr');
     if (t) { e.preventDefault(); e.stopPropagation(); openTeam(t.dataset.t); }
     else if (bx && bx.dataset.g) { e.preventDefault(); e.stopPropagation(); openBox(bx.dataset.g); }
   }, true);
@@ -241,7 +241,7 @@
     // DvP tables: what each defence allows
     const dvpTable = (team, vsName) => {
       const dv = D.dvp[team]; if (!dv) return '';
-      return `<div class="dvp"><h3><b>${esc(short(team))}</b> defence · what ${esc(vsName)} can expect</h3>
+      return `<div class="dvp"><h3><b>${tname(team)}</b> defence · what ${esc(vsName)} can expect</h3>
         <table class="mini"><thead><tr><th>Pos</th>${STATS4.map(s => `<th>${s[1]}</th>`).join('')}</tr></thead><tbody>` +
         ['G', 'F', 'C'].map(p => `<tr><td><span class="pos ${p}">${p}</span> ${POS[p]}s</td>` + STATS4.map(([k]) => {
           const r = dv[p].rank?.[k];
@@ -252,7 +252,7 @@
     if (state.lt !== h && state.lt !== a) state.lt = h;
     const LT = state.lt, LO = LT === h ? a : h;
     $('#mLt').innerHTML = ''; headPick();
-    $('#mVsDef').innerHTML = `vs ${crest(LO, '')}${esc(short(LO))} defence`;
+    $('#mVsDef').innerHTML = `vs ${crest(LO, '')}${tname(LO)} defence`;
     $('#mDvp2').innerHTML = dvpTable(LO, short(LT));
     $('#mDepthHome').innerHTML = depthChart(LT);
     document.querySelectorAll('.dc .pn').forEach(n => n.onclick = e => { e.stopPropagation(); const p0 = D.players.find(x => x.id === n.dataset.id); if (p0) hpOpen(p0); });
@@ -287,7 +287,7 @@
     const bench = DC_ROWS.map(([k]) => ps.filter(p => p.pos === k && !five.includes(p)).sort((x, y) => y.min - x.min));
     const cols = Math.max(5, ...bench.map(b => b.length));
     const th = Array.from({ length: cols }, (_, i) => `<th></th>`).join('');
-    return `<h2 class="h2">${crest(team)}${esc(short(team))} depth chart <small>starting five from the last game · bench by minutes per game</small></h2>
+    return `<h2 class="h2">${crest(team)}${tname(team)} depth chart <small>starting five from the last game · bench by minutes per game</small></h2>
       <div class="tablewrap" style="border:0;background:none"><table class="dc"><thead><tr><th class="t"></th>${th}</tr></thead><tbody>
       <tr class="dc-five"><th class="t">Starting five</th>${Array.from({ length: cols }, (_, i) => i < 5 ? cell(five[i]) : '<td class="dc-e"></td>').join('')}</tr>
       ${bench.map((b, i) => `<tr><th class="t">${DC_ROWS[i][1]}</th>${Array.from({ length: cols }, (_, k) => b[k] ? cell(b[k]) : '<td class="dc-e">–</td>').join('')}</tr>`).join('')}
@@ -308,7 +308,7 @@
         const r = dv?.[p.pos]?.rank?.[k];
         return `<td><div class="st"><b>${n1(p[k])}</b><span class="${rankCls(r)}" title="${esc(short(opp))} allows ${n1(dv?.[p.pos]?.[k])} ${k.toUpperCase()} per game to ${POS[p.pos]}s">#${r ?? '–'}</span></div></td>`;
       }).join('') + '</tr>'; }).join('');
-    return `<h2 class="h2">${crest(team)}${esc(short(team))} lineup <small>top 10 by minutes · vs ${esc(short(opp))} defence </small></h2>
+    return `<h2 class="h2">${crest(team)}${tname(team)} lineup <small>top 10 by minutes · vs ${tname(opp)} defence </small></h2>
       ${strip}<div class="tablewrap" style="border:0;background:none"><table class="pm"><thead><tr><th class="t">Player</th>${STATS4.map(s => `<th>${s[1]}</th>`).join('')}</tr></thead>
       <tbody>${body || `<tr><td colspan="5" class="empty">No games played yet.</td></tr>`}</tbody></table></div>`;
   }
@@ -458,7 +458,7 @@
   }
   function gpBlock(t, o) {
     const rows = teamGames(t).map(r => ({ r, v: o.metric(r) }));
-    const head = `<div class="pk-bh">${crest(t, '')}${esc(short(t))} game log</div>`;
+    const head = `<div class="pk-bh">${crest(t, '')}${tname(t)} game log</div>`;
     if (!rows.length) return `<div class="pk-block">${head}<p class="pk-empty">No games yet.</p></div>`;
     const ok = x => o.hit(x.v), ven = rows.filter(x => x.r.home === o.isHome);
     const avg = rows.reduce((s, x) => s + x.v, 0) / rows.length;
@@ -466,7 +466,7 @@
       avg: o.col === 'Margin' ? sgn(+avg.toFixed(1)) : avg.toFixed(1), games: rows.map(x => ({ d: x.v - o.line, hit: ok(x) })) });
     const hl = /^[+-]/.test(o.lineLab) ? 'Cover ' + o.lineLab : 'Over ' + o.lineLab;
     const log = `<div class="tablewrap pk-log"><table class="gpl"><thead><tr><th>Date</th><th class="t">Opponent</th><th>Score</th><th>${o.col}</th><th>${hl}</th></tr></thead><tbody>${rows.slice().reverse().map(x => { const r = x.r, hit = ok(x);
-      return `<tr class="${r.home === o.isHome ? 'venue' : ''} bxr" data-g="${esc(r.g.code)}" title="Box score"><td>${gDate(r.g)}</td><td class="t">${r.home ? 'vs' : '@'} ${crest(r.oppCode)}${esc(short(r.oppCode))}</td>
+      return `<tr class="${r.home === o.isHome ? 'venue' : ''} bxr" data-g="${esc(r.g.code)}" title="Box score"><td>${gDate(r.g)}</td><td class="t">${r.home ? 'vs' : '@'} ${crest(r.oppCode)}${tname(r.oppCode)}</td>
         <td><span class="tag ${r.margin > 0 ? 'w' : 'l'}">${r.margin > 0 ? 'W' : 'L'}</span> ${r.own}-${r.opp}</td><td>${o.col === 'Margin' ? sgn(x.v) : x.v}</td><td class="${hit ? 'y' : 'n'}">${hit ? '✓' : '✗'}</td></tr>`; }).join('')}</tbody></table></div>`;
     return `<div class="pk-block">${head}${log}</div>`;
   }
@@ -488,77 +488,9 @@
   }
   document.addEventListener('click', e => { const b = e.target.closest('#gpMkts button'); if (!b) return; GP.m = b.dataset.v; try { localStorage.setItem('gp.m', GP.m); } catch (err) {} renderGameProps(); });
 
-  // ---------- INJURIES ----------
-  const ST = ['Out', 'Doubtful', 'Uncertain', 'Game-time', 'Ready'];
-  const iState = { status: '' };
-  function initInjuries() {
-    if (!INJ) { $('#injList').innerHTML = '<div class="empty">No injury report loaded yet.</div>'; return; }
-    const pub = INJ.published || INJ.fetched;
-    $('#injStamp').textContent = `Updated ${new Date(pub).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` +
-      (INJ.fetched ? ` · pulled ${new Date(INJ.fetched).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : '');
-    if (INJ.source) $('#injCredit').href = INJ.source;
-    const codes = Object.keys(T).sort((a, b) => short(a).localeCompare(short(b)));
-    $('#iTeam').innerHTML = '<option value="">All</option>' + codes.map(c => `<option value="${c}">${esc(short(c))}</option>`).join('');
-    const counts = s => Object.values(INJ.teams).flat().filter(e => !s || e.status === s).length;
-    $('#iStatus').innerHTML = `<button class="chip all on" data-s="">All ${counts('')}</button>` +
-      ST.map(s => `<button class="chip" data-s="${s}"><span class="st-pill st-${s}">${s}</span> ${counts(s)}</button>`).join('');
-    $('#iStatus').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; iState.status = b.dataset.s;
-      $('#iStatus').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); renderInjuries(); };
-    $('#iTeam').onchange = renderInjuries;
-    $('#iTeamChips').innerHTML = `<button class="chip all on" data-t="">All teams</button>` + codes.map(c => `<button class="chip" data-t="${c}">${crest(c)}${esc(short(c))}</button>`).join('');
-    $('#iTeamChips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('#iTeam').value = b.dataset.t;
-      $('#iTeamChips').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); renderInjuries(); };
-    renderInjuries();
-  }
-  // Owner-only manual update: the button shows on devices that opened the hub once with ?admin
-  // (?admin=0 hides it again). It opens the GitHub workflow page, where the owner taps
-  // "Run workflow"; no key lives in this public page. The page then waits for the new report.
-  function initInjRun() {
-    let admin = false;
-    try {
-      const q = new URLSearchParams(location.search).get('admin');
-      if (q !== null) localStorage.setItem('hubAdmin', q === '0' ? '' : '1');
-      admin = !!localStorage.getItem('hubAdmin');
-    } catch (e) {}
-    const btn = $('#injRun'); btn.hidden = !admin;
-    btn.onclick = () => {
-      window.open('https://github.com/pzacsweeps/euroleague-hub/actions/workflows/update-injuries.yml', '_blank', 'noopener');
-      const was = INJ?.fetched || '', t0 = Date.now(), w = $('#injWait');
-      w.hidden = false; w.textContent = 'On GitHub tap "Run workflow". This page reloads when the new report is live (2-4 min)…';
-      clearInterval(initInjRun.timer);
-      initInjRun.timer = setInterval(async () => {
-        try {
-          const j = await (await fetch('data/injuries.json?t=' + Date.now(), { cache: 'no-store' })).json();
-          if (j.fetched && j.fetched !== was) { clearInterval(initInjRun.timer); location.reload(); return; }
-        } catch (e) {}
-        if (Date.now() - t0 > 10 * 60 * 1000) { clearInterval(initInjRun.timer); w.textContent = 'No new report yet. Check the run on GitHub, then refresh.'; }
-      }, 20000);
-    };
-  }
   function nextGameOf(t) {
     return D.games.filter(g => !g.played && (g.home === t || g.away === t)).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''))[0];
   }
-  function renderInjuries() {
-    const team = $('#iTeam').value;
-    const codes = team ? [team] : Object.keys(T);
-    const cards = codes.map(c => ({ c, g: nextGameOf(c), list: (INJ.teams[c] || []).filter(e => !iState.status || e.status === iState.status) }))
-      .sort((a, b) => ((a.g?.utc || 'z').localeCompare(b.g?.utc || 'z')) || short(a.c).localeCompare(short(b.c)));
-    const html = cards.map(({ c, g, list }) => {
-      if (iState.status && !list.length) return '';
-      const nx = g ? `<span class="nx">R${g.round} ${g.home === c ? 'vs' : '@'} <b>${esc(short(g.home === c ? g.away : g.home))}</b><br>${new Date(g.utc).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} ${fmtTime(new Date(g.utc))}</span>` : '';
-      const rows = list.map(e => `<div class="injr">
-          <span class="pos ${e.pos.includes('C') ? 'C' : /F/.test(e.pos) ? 'F' : 'G'}">${esc(e.pos)}</span>
-          <span class="who">${e.pid ? `<span class="pn" data-id="${esc(e.pid)}">${esc(e.name)}</span>` : `<span class="nm0">${esc(e.name)}</span>`}
-            <span class="st-pill st-${esc(e.status)}">${esc(e.status)}</span>
-            <span class="meta">${e.reason ? `<em>${esc(e.reason)}</em>` : 'No reason given'}${e.pid ? ` · ${n1(e.pts)} pts, ${n1(e.min)} min in ${e.gp} GP` : ' · no EuroLeague minutes'}</span></span>
-          <span class="rt"><b>${esc(e.round)}</b>${e.back ? 'Back: ' + esc(e.back) : ''}</span>
-        </div>`).join('');
-      return `<div class="injt"><div class="injt-h">${crest(c, '')}<a class="tml" data-t="${esc(c)}" title="Team page">${esc(short(c))}</a>${nx}</div>${rows || '<p class="hint" style="padding:8px 0 2px">No players listed.</p>'}</div>`;
-    }).join('');
-    $('#injList').innerHTML = html || '<div class="empty">No players match these filters.</div>';
-    $('#injList').querySelectorAll('.pn').forEach(n => n.onclick = () => openLogFor(n.dataset.id));
-  }
-
   // ---------- GAME LOG ----------
   const PSTATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['fg3m', '3PT made'], ['pra', 'Pts+Reb+Ast'],
     ['stl', 'Steals'], ['blk', 'Blocks'], ['tov', 'Turnovers'], ['fgm', 'FG made'], ['fga', 'FG attempted'],
@@ -620,25 +552,17 @@
   window.addEventListener('popstate', () => { if (curTab === 'log') { pl.id = pidFromUrl(); renderLog(); const y = pl.id ? 0 : tabScroll.list || 0; requestAnimationFrame(() => window.scrollTo(0, y)); } });
   function renderLog() {
     const x = pl.id && pagg().find(a => a.p.id === pl.id);
-    $('#lList').classList.toggle('solo', !!x); $('#logBody').innerHTML = x ? playerPage(x) : leaders(); if (x) careerBox(x);
+    $('#lList').classList.toggle('solo', !!x); $('#logBody').innerHTML = x ? playerPage(x) : leaders(); if (x) advFill(x.p);
     $('#logBody').querySelectorAll('.pn').forEach(n => n.onclick = () => openPlayer(n.dataset.id));
   }
-  /* season by season, per game */
-  let CAR = null, carBusy = null;
-  const cpc = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '';
-  const CSEC = [['Averages by season', 'PTS', [['MIN', s => s.min], ['PTS', s => s.pts], ['REB', s => s.reb], ['OREB', s => s.oreb], ['AST', s => s.ast], ['STL', s => s.stl], ['BLK', s => s.blk], ['TOV', s => s.tov], ['PF', s => s.pf], ['PIR', s => s.pir]]],
-    ['Shooting by season', '3PM', [['FGM', s => s.fgm], ['FGA', s => s.fga], ['FG%', s => cpc(s.fgm, s.fga), 1], ['3PM', s => s.fg3m], ['3PA', s => s.fg3a], ['3P%', s => cpc(s.fg3m, s.fg3a), 1], ['2P%', s => cpc(s.fgm - s.fg3m, s.fga - s.fg3a), 1], ['FTM', s => s.ftm], ['FTA', s => s.fta], ['FT%', s => cpc(s.ftm, s.fta), 1], ['eFG%', s => cpc(s.fgm + 0.5 * s.fg3m, s.fga), 1]]]];
-  function careerBox({ p, rs }) {
-    (carBusy ||= fetch('data/career.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { CAR = j; })).then(() => {
-      const box = $('#plCar'); if (!box || pl.id !== p.id) return;
-      const K = CAR.f.slice(3), by = new Map(), obj = r => Object.fromEntries(CAR.f.map((f, i) => [f, r[i]]));
-      (CAR.players[p.id] || []).map(obj).forEach(r => { const x = by.get(r.year) || { rows: [] }; x.rows.push(r); by.set(r.year, x); });
-      const rows = [...by].sort((a, b) => a[0] - b[0]).map(([y, { rows: l }]) => { const all = l.find(r => /totals/i.test(r.team)), parts = l.filter(r => r !== all), s = { gp: 0 }; (all ? [all] : l).forEach(r => { s.gp += r.gp; K.forEach(k => s[k] = (s[k] || 0) + r[k]); }); return { y, t: parts.map(r => r.team.replace(/;/g, ', ')).join(', '), s }; });
-      const now = { gp: rs.length }; K.forEach(k => now[k] = rs.reduce((a, r) => a + (k === 'gs' ? r.start : r[k] || 0), 0)); rows.push({ y: +D.season.replace(/\D*(\d{4}).*/, '$1') + 1, t: [...new Set(rs.map(r => abbr(r.team)))].join(', '), s: now });
-      const tot = { gp: 0 }; rows.forEach(r => { tot.gp += r.s.gp; K.forEach(k => tot[k] = (tot[k] || 0) + r.s[k]); });
-      box.innerHTML = CSEC.map(([title, main, cols], n) => { const cell = s => (n ? '' : `<td>${s.gs}</td>`) + cols.map(([l, f, pc]) => `<td class="${l === main ? 'k' : ''}">${pc ? f(s) : (f(s) / s.gp).toFixed(1)}</td>`).join('');
-        return `<div class="card"><h2 class="h2">${title}</h2><div class="tablewrap ldw"><table class="ld tmt"><thead><tr><th class="t">Season</th><th class="t">Team</th><th>GP</th>${n ? '' : '<th>GS</th>'}${cols.map(c => `<th class="${c[0] === main ? 'k' : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td class="t">${r.y - 1}-${String(r.y).slice(2)}</td><td class="t">${esc(r.t)}</td><td>${r.s.gp}</td>${cell(r.s)}</tr>`).join('')}</tbody><tfoot><tr><td class="t">Career</td><td></td><td>${tot.gp}</td>${cell(tot)}</tr></tfoot></table></div></div>`; }).join('');
-    }).catch(e => { console.error(e); carBusy = null; });
+  /* advanced numbers and shooting by distance (data/advanced.json) */
+  let ADV = null, advBusy = null;
+  function advFill(p) {
+    (advBusy ||= fetch('data/advanced.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { ADV = j; })).then(() => {
+      if (pl.id !== p.id || !$('#pa-adv')) return; const a = ADV.players[p.id] || { adv: [], shoot: [], zones: [] };
+      $('#pa-adv').innerHTML = PK.adv(ADV.cats.adv, a.adv);
+      $('#pa-shoot').innerHTML = PK.adv(ADV.cats.shoot, a.shoot) + `<div class="tablewrap ldw pa-z"><table class="ld"><thead><tr><th class="t">Shots by distance</th><th>Share</th><th class="k">FG%</th><th>Rank</th></tr></thead><tbody>${ADV.cats.zones.map((n, i) => { const [sh, v, r, of] = a.zones[i] || []; return `<tr><td class="t">${n}</td><td>${PK.num(sh, '%')}</td><td class="k">${PK.num(v, '%')}</td><td>${r ? PK.rank(r, of) : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+    }).catch(e => { console.error(e); advBusy = null; });
   }
   function leaders() {
     const q = pl.q.trim().toLowerCase(), k = pl.stat, R = pagg().rank[k], A = pagg();
@@ -647,7 +571,7 @@
     l.sort((a, b) => (R[a.p.id] || 9999) - (R[b.p.id] || 9999) || (b.v[k] ?? -1) - (a.v[k] ?? -1));
     const C = LCOLS.filter(c => c !== k);
     return `<div class="card"><h2 class="h2">${esc(LK[k][1])}${pl.pos ? ', ' + { G: 'guards', F: 'forwards', C: 'centers' }[pl.pos] : ''}</h2><div class="ts-stats" id="plStats">${PK.pills(LEAD.map(r => [r[0], esc(r[1])]), k, 'sm')}</div>
-      <div class="tablewrap ldw"><table class="ld"><thead><tr><th class="no">#</th><th class="t">Player</th><th class="k">${LK[k][2]}</th><th>GP</th>${C.map(c => `<th>${LK[c][2]}</th>`).join('')}</tr></thead><tbody>${l.slice(0, pl.n).map((x, i) => `<tr><td class="no">${q || pl.team ? (R[x.p.id] || '–') : i + 1}</td><td class="t"><span class="ld-p">${crest(x.p.team, '')}<span><a class="pn" data-id="${esc(x.p.id)}">${esc(x.p.name)}</a>${inj1(x.p.id)}<small>${x.p.left ? 'Left ' + esc(short(x.p.left)) : esc(short(x.p.team))} · ${x.p.pos}</small></span></span></td><td class="k">${lfmt(k, x.v[k])}</td><td>${x.rs.length}</td>${C.map(c => `<td>${lfmt(c, x.v[c])}</td>`).join('')}</tr>`).join('') || `<tr><td class="t" colspan="${C.length + 4}">No player found.</td></tr>`}</tbody></table></div>${l.length > pl.n ? '<button class="ghost" id="plMore">Show more</button>' : ''}</div>`;
+      <div class="tablewrap ldw"><table class="ld"><thead><tr><th class="no">#</th><th class="t">Player</th><th class="k">${LK[k][2]}</th><th>GP</th>${C.map(c => `<th>${LK[c][2]}</th>`).join('')}</tr></thead><tbody>${l.slice(0, pl.n).map((x, i) => `<tr><td class="no">${q || pl.team ? (R[x.p.id] || '–') : i + 1}</td><td class="t"><span class="ld-p">${crest(x.p.team, '')}<span><a class="pn" data-id="${esc(x.p.id)}">${esc(x.p.name)}</a>${inj1(x.p.id)}<small>${x.p.left ? 'Left ' + esc(short(x.p.left)) : tname(x.p.team)} · ${x.p.pos}</small></span></span></td><td class="k">${lfmt(k, x.v[k])}</td><td>${x.rs.length}</td>${C.map(c => `<td>${lfmt(c, x.v[c])}</td>`).join('')}</tr>`).join('') || `<tr><td class="t" colspan="${C.length + 4}">No player found.</td></tr>`}</tbody></table></div>${l.length > pl.n ? '<button class="ghost" id="plMore">Show more</button>' : ''}</div>`;
   }
   document.addEventListener('click', e => {
     const s = e.target.closest('#plStats button'); if (s) { pl.stat = s.dataset.v; pl.n = 50; renderLog(); return; }
@@ -663,13 +587,17 @@
     const dnp = p.left ? [] : D.games.filter(g => g.played && (g.home === p.team || g.away === p.team) && !have.has(String(g.code)) && (g.utc || '') > from).map(g => { const h = g.home === p.team; return { dnp: 1, game: g.code, utc: g.utc, round: g.round, opp: h ? g.away : g.home, ha: h ? 'H' : 'A', res: (h ? g.hs > g.as : g.as > g.hs) ? 'W' : 'L' }; });
     const all = last.concat(dnp).sort((a, b) => (b.utc || '').localeCompare(a.utc || ''));
     const line = r => `<td>${(+r.min).toFixed(0)}</td><td class="k">${r.pts}</td><td>${r.reb}</td><td>${r.ast}</td><td>${r.fgm}-${r.fga}</td><td>${r.fg3m}-${r.fg3a}</td><td>${r.ftm}-${r.fta}</td><td>${r.stl}</td><td>${r.blk}</td><td>${r.tov}</td><td>${r.pf}</td><td>${r.pir}</td>`;
+    const P36 = [['PTS', r => r.pts], ['REB', r => r.reb], ['OREB', r => r.oreb], ['AST', r => r.ast], ['STL', r => r.stl], ['BLK', r => r.blk], ['TOV', r => r.tov], ['PF', r => r.pf], ['FGM', r => r.fgm], ['FGA', r => r.fga], ['3PM', r => r.fg3m], ['3PA', r => r.fg3a], ['FTM', r => r.ftm], ['FTA', r => r.fta]];
     const SC = ['min', 'pts', 'reb', 'ast', 'fg3m', 'stl', 'blk', 'tov', 'fgp', 'tpp', 'ftp', 'pir'];
     return `<div class="crumb"><button id="plBack">‹ All players</button></div>
-      <div class="card pl-h">${crest(p.team, '')}<div><b>${esc(p.name)}</b><span><a class="tml" data-t="${esc(p.team)}">${esc(p.left ? 'Left ' + short(p.left) : T[p.team]?.name || short(p.team))}</a> · ${POS[p.pos]}${inj1(p.id)}</span></div>${ng && !p.left ? `<a class="pl-n" data-ng="${esc(ng.code)}"><span>Next game</span><b>${ng.home === p.team ? 'vs' : '@'} ${esc(short(ng.home === p.team ? ng.away : ng.home))}</b><i>${ng.utc ? new Date(ng.utc).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + fmtTime(new Date(ng.utc)) : ''}</i></a>` : ''}</div>
+      <div class="card pl-h">${crest(p.team, '')}<div><b>${esc(p.name)}</b><span><a class="tml" data-t="${esc(p.team)}">${esc(p.left ? 'Left ' + short(p.left) : T[p.team]?.name || short(p.team))}</a> · ${POS[p.pos]}${inj1(p.id)}</span></div>${ng && !p.left ? `<a class="pl-n" data-ng="${esc(ng.code)}"><span>Next game</span><b>${ng.home === p.team ? 'vs' : '@'} ${tname(ng.home === p.team ? ng.away : ng.home)}</b><i>${ng.utc ? new Date(ng.utc).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + fmtTime(new Date(ng.utc)) : ''}</i></a>` : ''}</div>
       <div class="pl-k">${tile('Games', rs.length)}${['min', 'pts', 'reb', 'ast', 'fg3m', 'fgp', 'tpp', 'ftp', 'stl', 'blk', 'tov'].map(k => tile(LK[k][1], lfmt(k, v[k]), k === 'tov' ? '' : k)).join('')}</div>
-      <div class="card"><h2 class="h2">Per game</h2><div class="tablewrap ldw"><table class="ld"><thead><tr><th class="t">Games</th><th>GP</th>${SC.map(k => `<th class="${k === 'pts' ? 'k' : ''}">${LK[k][2]}</th>`).join('')}</tr></thead><tbody>${SP.map(([l, x]) => `<tr><td class="t">${l}</td><td>${x.length}</td>${SC.map(k => `<td class="${k === 'pts' ? 'k' : ''}">${lfmt(k, lval(k, x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
-      <div id="plCar"></div>
-      <div class="card"><h2 class="h2">Game log</h2><div class="tablewrap ldw"><table class="ld lg"><thead><tr><th class="t">Date</th><th class="t">Opponent</th><th>Res</th><th>MIN</th><th class="k">PTS</th><th>REB</th><th>AST</th><th>FG</th><th>3PT</th><th>FT</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>PIR</th></tr></thead><tbody>${all.map(r => `<tr class="bxr${r.dnp ? ' dnp' : ''}" data-g="${esc(r.game)}" title="Box score"><td class="t">${r.utc ? new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : gDate(r)}</td><td class="t"><span class="ld-o"><i>${r.ha === 'A' ? '@' : 'vs'}</i>${crest(r.opp, '')}${esc(short(r.opp))}</span></td><td><span class="tag ${(r.res || '').toLowerCase()}">${r.res || ''}</span></td>${r.dnp ? '<td class="t" colspan="12">Did not play</td>' : line(r)}</tr>`).join('')}</tbody></table></div></div>`;
+      <nav class="tm-nav">${[['avg', 'Averages'], ['per', 'Per 40 minutes'], ['adv', 'Advanced'], ['shoot', 'Advanced shooting'], ['log', 'Game log']].map(([k, l]) => `<button data-j="${k}">${l}</button>`).join('')}</nav>
+      <div class="card" id="tm-avg"><h2 class="h2">Averages</h2><div class="tablewrap ldw"><table class="ld"><thead><tr><th class="t">Per game</th><th>GP</th>${SC.map(k => `<th class="${k === 'pts' ? 'k' : ''}">${LK[k][2]}</th>`).join('')}</tr></thead><tbody>${SP.map(([l, x]) => `<tr><td class="t">${l}</td><td>${x.length}</td>${SC.map(k => `<td class="${k === 'pts' ? 'k' : ''}">${lfmt(k, lval(k, x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+      <div class="card" id="tm-per"><h2 class="h2">Per 40 minutes</h2><div class="tablewrap ldw"><table class="ld"><thead><tr><th class="t">Per 40 minutes</th><th>MIN</th>${P36.map(c => `<th class="${c[0] === 'PTS' ? 'k' : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${SP.map(([l, x]) => { const m = x.reduce((a, r) => a + r.min, 0); return `<tr><td class="t">${l}</td><td>${Math.round(m)}</td>${P36.map(([n, f]) => `<td class="${n === 'PTS' ? 'k' : ''}">${m ? (x.reduce((a, r) => a + (f(r) || 0), 0) / m * 40).toFixed(1) : ''}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div>
+      <div class="card tm-s" id="tm-adv"><div class="tm-t"><h2 class="h2">Advanced</h2></div><div id="pa-adv"></div></div>
+      <div class="card tm-s" id="tm-shoot"><div class="tm-t"><h2 class="h2">Advanced shooting</h2></div><div id="pa-shoot"></div></div>
+      <div class="card" id="tm-log"><h2 class="h2">Game log</h2><div class="tablewrap ldw"><table class="ld lg"><thead><tr><th class="t">Date</th><th class="t">Opponent</th><th>Res</th><th>MIN</th><th class="k">PTS</th><th>REB</th><th>AST</th><th>FG</th><th>3PT</th><th>FT</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>PIR</th></tr></thead><tbody>${all.map(r => `<tr class="bxr${r.dnp ? ' dnp' : ''}" data-g="${esc(r.game)}" title="Box score"><td class="t">${r.utc ? new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : gDate(r)}</td><td class="t"><span class="ld-o"><i>${r.ha === 'A' ? '@' : 'vs'}</i>${crest(r.opp, '')}${tname(r.opp)}</span></td><td><span class="tag ${(r.res || '').toLowerCase()}">${r.res || ''}</span></td>${r.dnp ? '<td class="t" colspan="12">Did not play</td>' : line(r)}</tr>`).join('')}</tbody></table></div></div>`;
   }
   document.addEventListener('click', e => { const a = e.target.closest('[data-ng]'); if (!a) return; const g = D.games.find(x => String(x.code) === a.dataset.ng); if (g) { setMatchup(g.home, g.away, g.code); showTab('matchup'); } });
 
@@ -759,7 +687,7 @@
     const avg = f => n ? rows.reduce((a, r) => a + (f === 'stat' ? sval(r, k) : r[f]), 0) / n : 0;
     const ij = INJP[p.id];
     const pc = (m, a2) => { const A2 = rows.reduce((t, r) => t + (r[a2] || 0), 0); return A2 ? (100 * rows.reduce((t, r) => t + (r[m] || 0), 0) / A2).toFixed(1) + '%' : '–'; };
-    const headr = `<div class="pp-hero">${crest(p.team, '')}<div class="pp-hero-t"><span class="pp-hero-pos">${POS[p.pos]}</span><b>${esc(p.name)}</b><span class="pp-hero-sub">${esc(short(p.team))}${ij && ij.status !== 'Ready' ? ` <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</span></div></div>
+    const headr = `<div class="pp-hero">${crest(p.team, '')}<div class="pp-hero-t"><span class="pp-hero-pos">${POS[p.pos]}</span><b>${esc(p.name)}</b><span class="pp-hero-sub">${tname(p.team)}${ij && ij.status !== 'Ready' ? ` <span class="st-pill st-${esc(ij.status)}">${esc(ij.status)}</span>` : ''}</span></div></div>
       <div class="summary hp-sum">${[['GP', n], ['MIN', avg('min').toFixed(1)], ['PTS', avg('pts').toFixed(1)], ['REB', avg('reb').toFixed(1)], ['AST', avg('ast').toFixed(1)], ['3PM', avg('fg3m').toFixed(1)],
         ['FG%', pc('fgm', 'fga')], ['3P%', pc('fg3m', 'fg3a')], ['FT%', pc('ftm', 'fta')], ['STL', avg('stl').toFixed(1)], ['BLK', avg('blk').toFixed(1)], ['TOV', avg('tov').toFixed(1)]]
         .map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
@@ -770,7 +698,7 @@
     const log = `<div class="tablewrap pk-log"><table class="tbl"><thead><tr>${LC.map(([c, lab, cl]) => `<th class="${cl || ''}">${lab}</th>`).join('')}</tr></thead><tbody>${rows.slice().reverse().map(r => '<tr>' + LC.map(([c, , cl]) => {
       let v = r[c];
       if (c === 'utc') v = r.utc ? `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</a>` : gDate(r);
-      else if (c === 'opp') v = `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${(r.ha === 'A' ? '@ ' : 'vs ') + esc(short(r.opp))}</a>`;
+      else if (c === 'opp') v = `<a class="bxl" data-g="${esc(r.game)}" title="Box score">${(r.ha === 'A' ? '@ ' : 'vs ') + tname(r.opp)}</a>`;
       else if (c === 'res') v = `<span class="tag ${(r.res || '').toLowerCase()}">${r.res || ''}</span>`;
       else if (c === 'min') v = (+v).toFixed(1);
       return `<td class="${cl || ''} ${cls2(r, c)}">${v ?? 0}</td>`; }).join('') + '</tr>').join('')}</tbody></table></div>`;
@@ -794,10 +722,10 @@
   function cmpBars(h, a) { const th = T[h], ta = T[a]; if (!th || !ta) return '';
     const rows = CMP_ROWS.filter(([k]) => th[k] != null && ta[k] != null).map(([k, lab, hib, suf = '']) => { const x = th[k], y = ta[k];
       return { lab, a: n1(x) + suf, b: n1(y) + suf, ra: th.rank?.[k], rb: ta.rank?.[k], flat: k === 'pace', lead: x === y || k === 'pace' ? 0 : (hib ? x > y : x < y) ? -1 : 1 }; });
-    return PK.versus(`${crest(h, '')}${esc(short(h))}`, `${esc(short(a))}${crest(a, '')}`, rows, Object.keys(T).length); }
+    return PK.versus(`${crest(h, '')}${tname(h)}`, `${tname(a)}${crest(a, '')}`, rows, Object.keys(T).length); }
   function dvpTableT(team, vsName) {
       const dv = D.dvp[team]; if (!dv) return '';
-      return `<div class="dvp"><h3><b>${esc(short(team))}</b> defence · what ${esc(vsName)} can expect</h3>
+      return `<div class="dvp"><h3><b>${tname(team)}</b> defence · what ${esc(vsName)} can expect</h3>
         <table class="mini"><thead><tr><th>Pos</th>${STATS4.map(s => `<th>${s[1]}</th>`).join('')}</tr></thead><tbody>` +
         ['G', 'F', 'C'].map(p => `<tr><td><span class="pos ${p}">${p}</span> ${POS[p]}s</td>` + STATS4.map(([k]) => {
           const r = dv[p].rank?.[k];
@@ -848,7 +776,7 @@
   const T_SIDE = (g, t) => D.games.find(x => x.code == g).home === t ? 0 : 1;
   function statBox(t) {
     const { own, opp, g } = tsum(t), cut = ROWS.findIndex(x => x[0] === 'Rebounds and the rest');
-    const tb = l => `<table class="ld tm-st"><thead><tr><th class="t"></th><th>${esc(short(t))}</th><th>Rank</th><th>Opp</th><th>Rank</th></tr></thead><tbody>${l.map(([n, f, m, hi, pg]) => { if (!f) return `<tr class="gr"><td class="t" colspan="5">${n}</td></tr>`;
+    const tb = l => `<table class="ld tm-st"><thead><tr><th class="t"></th><th>${tname(t)}</th><th>Rank</th><th>Opp</th><th>Rank</th></tr></thead><tbody>${l.map(([n, f, m, hi, pg]) => { if (!f) return `<tr class="gr"><td class="t" colspan="5">${n}</td></tr>`;
       const v = x => pg && tp.per !== 't' ? tmf(f(x) / g, '1') : tmf(f(x), m); return `<tr><td class="t">${n}</td><td class="v">${v(own)}</td><td>${trk(trank(t, 'own', f, hi), hi)}</td><td class="v">${v(opp)}</td><td>${trk(trank(t, 'opp', f, hi), hi)}</td></tr>`; }).join('')}</tbody></table>`;
     return `<div class="tm-2 in">${tb(ROWS.slice(0, cut))}${tb(ROWS.slice(cut))}</div>`;
   }
@@ -872,7 +800,7 @@
   function schedBox(t) {
     const gs = D.games.filter(g => g.home === t || g.away === t).sort((a, b) => (a.utc || 'z').localeCompare(b.utc || 'z')), np = gs.filter(g => g.played).length; let w = 0, l = 0;
     const five = x => x ? [(100 * x.fgm / x.fga).toFixed(1), (100 * x.fg3m / (x.fg3a || 1)).toFixed(1), x.reb, x.ast, x.tov] : ['', '', '', '', ''], H = ['FG%', '3P%', 'REB', 'AST', 'TOV'];
-    return `<div class="tablewrap ldw"><table class="ld tmt tm-sc"><thead><tr><th class="t" colspan="4"></th><th colspan="5" class="gh">${esc(short(t))}</th><th colspan="5" class="gh">Opponent</th></tr><tr><th class="t">Date</th><th class="t">Opponent</th><th>Result</th><th>Rec</th>${H.map(h => `<th>${h}</th>`).join('').repeat(2)}</tr></thead><tbody>${gs.map((g, i) => { const home = g.home === t, o = home ? g.away : g.home, hid = i < np - 10 || i >= np + 6 ? ' hidden' : '', op = `<span class="ld-o"><i>${home ? 'vs' : '@'}</i>${crest(o, '')}${esc(short(o))}</span>`;
+    return `<div class="tablewrap ldw"><table class="ld tmt tm-sc"><thead><tr><th class="t" colspan="4"></th><th colspan="5" class="gh">${tname(t)}</th><th colspan="5" class="gh">Opponent</th></tr><tr><th class="t">Date</th><th class="t">Opponent</th><th>Result</th><th>Rec</th>${H.map(h => `<th>${h}</th>`).join('').repeat(2)}</tr></thead><tbody>${gs.map((g, i) => { const home = g.home === t, o = home ? g.away : g.home, hid = i < np - 10 || i >= np + 6 ? ' hidden' : '', op = `<span class="ld-o"><i>${home ? 'vs' : '@'}</i>${crest(o, '')}${tname(o)}</span>`;
       if (!g.played) return `<tr class="go" data-ng="${esc(g.code)}"${hid}><td class="t">${dstr(g)}</td><td class="t">${op}</td><td class="t" colspan="12">${g.utc ? fmtTime(new Date(g.utc)) : 'TBC'}</td></tr>`;
       const a = home ? g.hs : g.as, b = home ? g.as : g.hs, r = a > b ? 'W' : 'L'; a > b ? w++ : l++;
       return `<tr class="bxr" data-g="${esc(g.code)}" title="Box score"${hid}><td class="t">${dstr(g)}</td><td class="t">${op}</td><td><span class="res-${r}">${r}</span> ${a}-${b}</td><td>${w}-${l}</td>${[...five(gbox(g.code, t)), ...five(gbox(g.code, o))].map((x, j) => `<td class="${j === 5 ? 'gl' : ''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>${gs.length > 16 ? `<button class="ghost tm-all">Show all ${gs.length} games</button>` : ''}`;
@@ -901,7 +829,7 @@
     const net = c => 100 * (tsum(c).own.pts - tsum(c).opp.pts) / tsum(c).own.poss;
     const fact = (l, v) => `<div><dt>${l}</dt><dd>${v}</dd></div>`; 
     return `<div class="crumb"><button data-t0="1">‹ All teams</button></div>
-      <div class="card tm-h">${crest(t, '')}<div class="tm-n"><b>${esc(x.name || short(t))}</b><dl class="tm-f">${fact('Record', x.w + '-' + x.l)}${fact('Position', posIn(t, Object.keys(T)))}${COACH[t] ? fact('Head coach', esc(COACH[t])) : ''}</dl></div>${ng ? `<a class="pl-n" data-ng="${esc(ng.code)}"><span>Next game</span><b>${ng.home === t ? 'vs' : '@'} ${esc(short(ng.home === t ? ng.away : ng.home))}</b><i>${ng.utc ? dstr(ng) + ', ' + fmtTime(new Date(ng.utc)) : ''}</i></a>` : ''}</div>
+      <div class="card tm-h">${crest(t, '')}<div class="tm-n"><b>${esc(x.name || short(t))}</b><dl class="tm-f">${fact('Record', x.w + '-' + x.l)}${fact('Position', posIn(t, Object.keys(T)))}${COACH[t] ? fact('Head coach', esc(COACH[t])) : ''}</dl></div>${ng ? `<a class="pl-n" data-ng="${esc(ng.code)}"><span>Next game</span><b>${ng.home === t ? 'vs' : '@'} ${tname(ng.home === t ? ng.away : ng.home)}</b><i>${ng.utc ? dstr(ng) + ', ' + fmtTime(new Date(ng.utc)) : ''}</i></a>` : ''}</div>
       <div class="pl-k tm-k">${tile('Points per game', tmf(own.pts / g, '1'), trank(t, 'own', y => y.pts / y.g, 1))}${tile('Points allowed', tmf(opp.pts / g, '1'), trank(t, 'opp', y => y.pts / y.g, 1))}${tile('Net rating', (net(t) > 0 ? '+' : '') + tmf(net(t), '1'), 1 + Object.keys(T).filter(c => T[c].gp && net(c) > net(t)).length)}${tile('Home', rec(y => y.home))}${tile('Away', rec(y => !y.home))}${tile('Last 10', rec((y, i) => i >= gs.length - 10))}</div>
       <nav class="tm-nav">${nav.map(([k, l]) => `<button data-j="${k}">${l}</button>`).join('')}</nav>
       ${sect('inj', 'Injury report', injBox(t))}
@@ -937,15 +865,15 @@
     const st = Object.fromEntries(standings(Object.keys(T)).map((r, i) => [r.c, [i + 1, r]])), tg = {}; [A, B].forEach(c => { tg[c] = teamGames(c); });
     const ng = D.games.filter(g => !g.played && ((g.home === A && g.away === B) || (g.home === B && g.away === A))).sort((x, y) => (x.utc || '').localeCompare(y.utc || ''))[0];
     const side = c => `<div>${crest(c, '')}<a class="tml" data-t="${esc(c)}">${esc(T[c].name || short(c))}</a><span>${T[c].w}-${T[c].l}</span><span class="form">${(T[c].form || []).map(r => `<span class="${r}">${r}</span>`).join('')}</span></div>`;
-    $('#hhHead').innerHTML = `${side(A)}<div class="mid">${ng ? `<a data-ng="${esc(ng.code)}"><span>Next meeting</span><b>${ng.utc ? new Date(ng.utc).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}</b><i>at ${esc(short(ng.home))}</i></a>` : '<b>vs</b>'}</div>${side(B)}`;
+    $('#hhHead').innerHTML = `${side(A)}<div class="mid">${ng ? `<a data-ng="${esc(ng.code)}"><span>Next meeting</span><b>${ng.utc ? new Date(ng.utc).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}</b><i>at ${tname(ng.home)}</i></a>` : '<b>vs</b>'}</div>${side(B)}`;
     const sp = (c, f) => { const g = tg[c].filter(f); return [g.filter(x => x.margin > 0).length, g.length - g.filter(x => x.margin > 0).length]; };
     const rows = [['All games', () => 1], ['Home', x => x.home], ['Away', x => !x.home], ['Close games, 5 points or less', x => Math.abs(x.margin) <= 5]].map(([l, f]) => { const a = sp(A, f), b = sp(B, f), p = x => x[0] + x[1] ? x[0] / (x[0] + x[1]) : -1; return { lab: l, a: a.join('-'), b: b.join('-'), lead: p(a) === p(b) ? 0 : p(a) > p(b) ? -1 : 1 }; });
     ['Last 5', 'Last 10'].forEach((l, i) => { const f = c => { const g = tg[c].slice(i ? -10 : -5), w = g.filter(x => x.margin > 0).length; return [w, g.length - w]; }, a = f(A), b = f(B); rows.push({ lab: l, a: a.join('-'), b: b.join('-'), lead: a[0] === b[0] ? 0 : a[0] > b[0] ? -1 : 1 }); });
-    const h = `${crest(A, '')}${esc(short(A))}`, h2 = `${esc(short(B))}${crest(B, '')}`;
+    const h = `${crest(A, '')}${tname(A)}`, h2 = `${tname(B)}${crest(B, '')}`;
     $('#hhRec').innerHTML = PK.versus(h, h2, rows, codes.length);
     $('#hhCmp').innerHTML = cmpBars(A, B);
     $('#hhDvp').innerHTML = dvpTableT(B, short(A)) + dvpTableT(A, short(B));
-    const recent = c => `<div><h3 class="hh-t">${crest(c, '')}${esc(short(c))}</h3><table class="ld"><tbody>${tg[c].slice(-10).reverse().map(x => `<tr class="bxr" data-g="${esc(x.g.code)}" title="Box score"><td class="t">${x.g.utc ? new Date(x.g.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}</td><td class="t"><span class="ld-o"><i>${x.home ? 'vs' : '@'}</i>${crest(x.oppCode, '')}${esc(short(x.oppCode))}</span></td><td><span class="tag ${x.margin > 0 ? 'w' : 'l'}">${x.margin > 0 ? 'W' : 'L'}</span></td><td class="k">${x.own}-${x.opp}</td></tr>`).join('')}</tbody></table></div>`;
+    const recent = c => `<div><h3 class="hh-t">${crest(c, '')}${tname(c)}</h3><table class="ld"><tbody>${tg[c].slice(-10).reverse().map(x => `<tr class="bxr" data-g="${esc(x.g.code)}" title="Box score"><td class="t">${x.g.utc ? new Date(x.g.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}</td><td class="t"><span class="ld-o"><i>${x.home ? 'vs' : '@'}</i>${crest(x.oppCode, '')}${tname(x.oppCode)}</span></td><td><span class="tag ${x.margin > 0 ? 'w' : 'l'}">${x.margin > 0 ? 'W' : 'L'}</span></td><td class="k">${x.own}-${x.opp}</td></tr>`).join('')}</tbody></table></div>`;
     $('#hhLast').innerHTML = recent(A) + recent(B);
     pastMeet($('#hhMeet'), A, B, renderDuel);
   }
@@ -972,17 +900,18 @@
   function headPick() {
     const mh = $('#mHead'); if (!mh) return; const on = mSub === 'lineups' || mSub === 'players';
     const cur = mSub === 'lineups' ? (state.lt || state.mHome) : (hp.team || state.mHome);
-    mh.classList.toggle('pickable', on); mh.querySelectorAll('.mside').forEach(x => x.classList.toggle('sel', on && x.dataset.side === cur));
+    let b = $('#pickB'); if (!b) { b = document.createElement('div'); b.id = 'pickB'; b.className = 'lseg pickb'; } mh.append(b); b.style.setProperty('display', on ? 'flex' : 'none', 'important');
+    b.innerHTML = [state.mHome, state.mAway].map(t => `<button data-side="${esc(t)}" class="${t === cur ? 'on' : ''}" aria-pressed="${t === cur}">${crest(t, '')}${esc(short(t))}</button>`).join('');
   }
   document.getElementById('mHead').addEventListener('click', e => {
-    const mh = e.target.closest('.mhead.pickable'), sd = e.target.closest('.mside'); if (!mh || !sd) return;
+    const sd = e.target.closest('#pickB button'); if (!sd) return;
     e.preventDefault(); e.stopPropagation(); const t = sd.dataset.side;
     if (mSub === 'lineups') { state.lt = t; renderMatchup(); } else { hp.team = t; hp.id = null; renderHP(); }
   });
 
   /* ---------- side menu (desktop) / bottom bar (phone): schedule -> game -> players ---------- */
   const SUBL = { cmp: 'Team comparison', h2h: 'Past meetings', props: 'Prop check', players: 'Player props', lineups: 'Lineups' };
-  const TABL = { schedule: 'Schedule', standings: 'Standings', matchup: 'Head to Head', log: 'Player Stats', injuries: 'Injuries', teams: 'Stats Lab' };
+  const TABL = { schedule: 'Schedule', standings: 'Standings', matchup: 'Head to Head', log: 'Player Stats', teams: 'Stats Lab' };
   const abbr = c => (typeof ABR !== 'undefined' && ABR[c]) || c;
   const curGame = () => D.games.find(g => String(g.code) === String($('#mGame').value));
   function labGrp() { const ic = document.querySelector('.tabs button[data-tab="teams"] svg')?.outerHTML || '';
@@ -1001,7 +930,7 @@
       + '';
     const logo = document.querySelector('.brand .logo');
     side.innerHTML = `<div class="sd-brand">${logo ? logo.outerHTML : ''}</div>
-      <nav>${it('schedule')}${it('standings', stand)}${it('matchup', msub)}${labGrp()}${it('injuries')}</nav>`;
+      <nav>${it('schedule')}${it('standings', stand)}${it('matchup', msub)}${labGrp()}</nav>`;
   }
   function playersOf(team) { hp.team = team; hp.id = null; showTab('matchup'); showSub('players'); window.scrollTo({ top: 0 }); }
   document.addEventListener('click', e => {
@@ -1015,7 +944,7 @@
   function renderCrumbs() {
     if (!D) return;
     const g = curGame(), h = state.mHome, a = state.mAway;
-    $('#mCrumb').innerHTML = `<button data-back="schedule">‹ Schedule</button>${g ? `<span>${'Round ' + g.round}</span>` : ''}${h && a ? `<span class="here">${esc(short(h))} vs ${esc(short(a))}</span>` : ''}`;
+    $('#mCrumb').innerHTML = `<button data-back="schedule">‹ Schedule</button>${g ? `<span>${'Round ' + g.round}</span>` : ''}${h && a ? `<span class="here">${tname(h)} vs ${tname(a)}</span>` : ''}`;
   }
   document.addEventListener('click', e => { const b = e.target.closest('.crumb [data-back]'); if (!b) return;
     if (b.dataset.back === 'schedule') { const g = curGame(); if (g) { state.round = g.round; $('#roundSel').value = g.round; state.team = ''; renderSchedule(); } }
@@ -1038,7 +967,7 @@
     return fetch('data/injuries.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(inj => {
       INJ = inj;
       if (INJ) Object.values(INJ.teams).flat().forEach(e => { if (e.pid) INJP[e.pid] = e; });
-      initSchedule(); initMatchup(); renderStandings(); initLog(); initInjuries(); initInjRun();
+      initSchedule(); initMatchup(); renderStandings(); initLog();
     const h = location.hash.replace('#', '').split('?')[0], pid = pidFromUrl();
     if (h === 'log' && pid) { pl.id = pid; renderLog(); }
     if (h === 'team') tp.t = tFromUrl();

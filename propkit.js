@@ -108,3 +108,9 @@ document.addEventListener('DOMContentLoaded', () => {
   hx.addEventListener('pointerleave', () => { if (peek !== null) { peek = null; draw(); } });
   new MutationObserver(draw).observe(side, { childList: true, subtree: true }); draw();
 });
+
+/* a list of advanced numbers in two columns: name, value, rank. defs = [name, format, better when high 1 / low -1 / neither 0], vals = [value, rank, out of] */
+PK.num = (v, f) => v == null ? '–' : f === '%' ? v.toFixed(1) + '%' : (f[0] === '+' && v > 0 ? '+' : '') + v.toFixed(+f.replace('+', ''));
+PK.adv = (defs, vals) => { const L = defs.map((d, i) => [d, vals[i]]).filter(x => x[1] && x[1][0] != null), h = Math.ceil(L.length / 2);
+  const tb = l => `<table class="ld tm-st pk-adv"><thead><tr><th class="t"></th><th>Season</th><th>Rank</th></tr></thead><tbody>${l.map(([[n, f, hi], [v, r, of]]) => `<tr><td class="t">${n}</td><td class="v">${PK.num(v, f)}</td><td>${r ? (hi ? PK.rank(r, of) : `<span class="pk-rk">${PK.ord(r)}</span>`) : ''}</td></tr>`).join('')}</tbody></table>`;
+  return L.length ? `<div class="tm-2 in">${tb(L.slice(0, h))}${tb(L.slice(h))}</div>` : '<p class="hint">No numbers yet.</p>'; };
