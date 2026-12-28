@@ -1,0 +1,18 @@
+name: Career stats and coaches
+# Past seasons of every player. Also run with the daily stats update, which only adds new players.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: hub-data
+  cancel-in-progress: false
+jobs:
+  career:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/update_career.py --all
+      - run: |
+          git config user.name "euroleague-hub-bot"; git config user.email "actions@users.noreply.github.com"
+          git add data/ && git commit -m "Career stats and coaches" && (git pull --rebase -q; git push) || echo "no change"
