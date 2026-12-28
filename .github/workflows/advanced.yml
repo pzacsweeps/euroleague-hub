@@ -1,0 +1,14 @@
+name: Advanced stats
+# Season numbers from the official feed. Also run every morning with the stats update.
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+concurrency: {group: hub-data, cancel-in-progress: false}
+jobs:
+  advanced:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/update_advanced.py
+      - run: |
+          git config user.name "euroleague-hub-bot"; git config user.email "actions@users.noreply.github.com"
+          git add data/ && git commit -m "Advanced stats" && (git pull --rebase -q; git push) || echo "no change"
