@@ -44,7 +44,11 @@
   }
   const tabFromUrl = () => location.hash.replace('#', '').split('?')[0] || 'schedule';
   window.addEventListener('popstate', () => showTab(tabFromUrl(), true));
-  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  // Head to Head in the menu: the last matchup, on its team comparison
+  const openTab = name => { showTab(name); if (name === 'matchup') showSub('cmp'); };
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+  // the title: the whole schedule, at the next games
+  document.querySelector('.lgo a').onclick = e => { e.preventDefault(); if (D) { state.round = nextRound(); $('#roundSel').value = state.round; state.team = ''; renderSchedule(); } showTab('schedule'); };
 
   // ---------- SCHEDULE ----------
   function initSchedule() {
@@ -198,7 +202,9 @@
 
     const first = D.games.filter(g => g.round === nr && !g.played).sort((a, b) => (a.utc || '').localeCompare(b.utc || ''))[0]
       || D.games.find(g => g.round === nr);
-    if (first) setMatchup(first.home, first.away, first.code);
+    let last = []; try { last = (localStorage.getItem('hubPair') || '').split('|'); } catch (e) {}
+    if (T[last[0]] && T[last[1]] && last[0] !== last[1]) setMatchup(last[0], last[1]);
+    else if (first) setMatchup(first.home, first.away, first.code);
     showSub(mSub);
   }
 
@@ -214,7 +220,7 @@
   $('#mGames').addEventListener('click', e => { const b = e.target.closest('.pk-pills button'), g = b && D.games.find(x => String(x.code) === b.dataset.v); if (g) setMatchup(g.home, g.away, g.code); });
 
   function setMatchup(h, a, code) {
-    state.mHome = h; state.mAway = a;
+    state.mHome = h; state.mAway = a; try { localStorage.setItem('hubPair', h + '|' + a); } catch (e) {}
     $('#mHome').value = h; $('#mAway').value = a;
     const g = code ? D.games.find(x => x.code === code) : D.games.find(x => x.home === h && x.away === a && !x.played) || null;
     $('#mGame').innerHTML = g ? `<option value="${esc(g.code)}"></option>` : '<option value=""></option>';
@@ -939,7 +945,7 @@
     const b = e.target.closest('button,[data-tab]'); if (!b) return;
     if (b.dataset.c) { showTab('standings'); document.querySelector(`#stConf button[data-c="${b.dataset.c}"]`)?.click(); renderSide(); return; }
     if (b.dataset.s) { showTab('matchup'); showSub(b.dataset.s); return; }
-    if (b.dataset.tab) showTab(b.dataset.tab);
+    if (b.dataset.tab) openTab(b.dataset.tab);
   });
   function renderCrumbs() {
     if (!D) return;

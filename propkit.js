@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
     hx.innerHTML = `${PK.hubs(cur)}<div class="hx-a"><div class="hx-in"><button class="hx-l" data-i="${ref(G[0].querySelector('.sd-main'))}"><img src="${lg.getAttribute('src')}" alt="${lg.alt}"></button><nav aria-label="Sections">${G.map((g, i) => `<button data-g="${i}" data-i="${ref(g.querySelector('.sd-main'))}" class="${i === on ? 'on' : ''}${i === show ? ' pk' : ''}">${g.querySelector('.sd-main span').textContent}</button>`).join('')}</nav></div></div>
       <div class="hx-b"${k.length ? '' : ' hidden'}><div class="hx-in">${k.map(e => e.classList.contains('sd-game') ? `<div class="hx-g" data-i="${ref(e)}">${e.innerHTML}</div>` : `<button data-i="${ref(e)}" class="${e.classList.contains('on') ? 'on' : ''}">${e.textContent}</button>`).join('')}</div></div>`;
   }
-  hx.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const t = src[+b.dataset.i]; peek = null; t && t.click(); draw(); });
+  hx.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const t = b.matches('.hx-l') ? document.querySelector('.lgo a') : src[+b.dataset.i]; peek = null; t && t.click(); draw(); });
   hx.addEventListener('pointerover', e => { const b = e.target.closest('[data-g]'); if (b && e.pointerType === 'mouse' && peek !== +b.dataset.g) { peek = +b.dataset.g; draw(); } });
   hx.addEventListener('pointerleave', () => { if (peek !== null) { peek = null; draw(); } });
   new MutationObserver(draw).observe(side, { childList: true, subtree: true }); draw();
