@@ -100,12 +100,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const hx = document.createElement('div'); hx.className = 'hx'; document.body.prepend(hx);
   const cur = lg.alt.replace(' Hub', ''); hx.insertAdjacentHTML('afterend', PK.hubs(cur)); hx.nextElementSibling.classList.add('low');
   const lift = () => { hx.style.transform = `translateY(-${Math.max(0, Math.min(scrollY, 34))}px)`; }; addEventListener('scroll', lift, { passive: true });
-  let peek = null, src = [];
+  let peek = null, src = []; const home = document.title;
   function draw() {
     const G = [...side.querySelectorAll('.sd-grp')]; if (!G.length) return; src = [];
     const ref = e => src.push(e) - 1, on = G.findIndex(g => g.classList.contains('on')), show = peek ?? on;
     const kids = i => i < 0 ? [] : [...G[i].querySelectorAll('.sd-game,.sd-sub')], k = kids(show);
     document.body.classList.toggle('hx2', kids(on).length > 0);
+    const nm = cur, g = G[on], lab = g ? g.querySelector('.sd-main span').textContent : '', sb = g?.querySelector('.sd-sub.on')?.textContent, vs = [...(g?.querySelectorAll('.sd-game b') || [])].map(b => b.textContent).join(' vs ');
+    document.title = on > 0 ? (vs ? `${vs} ${sb || 'Head to Head'}` : `${nm} ${/Lab/.test(lab) ? sb || 'Stats' : lab}`) + ` - ${nm} Hub` : home;
     hx.innerHTML = `${PK.hubs(cur)}<div class="hx-a"><div class="hx-in"><button class="hx-l" data-i="${ref(G[0].querySelector('.sd-main'))}"><img src="${lg.getAttribute('src')}" alt="${lg.alt}"></button><nav aria-label="Sections">${G.map((g, i) => `<button data-g="${i}" data-i="${ref(g.querySelector('.sd-main'))}" class="${i === on ? 'on' : ''}${i === show ? ' pk' : ''}">${g.querySelector('.sd-main span').textContent}</button>`).join('')}</nav></div></div>
       <div class="hx-b"${k.length ? '' : ' hidden'}><div class="hx-in">${k.map(e => e.classList.contains('sd-game') ? `<div class="hx-g" data-i="${ref(e)}">${e.innerHTML}</div>` : `<button data-i="${ref(e)}" class="${e.classList.contains('on') ? 'on' : ''}">${e.textContent}</button>`).join('')}</div></div>`;
   }
