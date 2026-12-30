@@ -28,7 +28,7 @@
   // ---------- tabs ----------
   // Each tab switch is a step in the browser history, so Back / Forward move between tabs.
   // Every tab remembers its scroll position for when you come back to it.
-  const TABS = ['schedule', 'standings', 'matchup', 'log', 'teams', 'team', 'duel'], LAB = ['teams', 'team', 'log', 'duel'];
+  const TABS = ['schedule', 'standings', 'matchup', 'log', 'moves', 'teams', 'team', 'duel'], LAB = ['teams', 'team', 'log', 'duel'];
   const tabScroll = {};
   let curTab = 'schedule';
   try { history.scrollRestoration = 'manual'; } catch (e) {}
@@ -303,7 +303,7 @@
 
 
   function playersVs(team, opp) {
-    const ps = D.players.filter(p => p.team === team && p.gp > 0).sort((x, y) => y.min - x.min).slice(0, 10);   // the rotation: top 10 by minutes
+    const ps = D.players.filter(p => p.team === team && p.gp > 0 && !p.left).sort((x, y) => y.min - x.min).slice(0, 10);   // the rotation: top 10 by minutes
     const dv = D.dvp[opp];
     const injList = (INJ?.teams?.[team] || []).filter(e => e.status !== 'Ready');
     const strip = injList.length ? `<div class="mi">${injList.map(e => `<span><span class="st-pill st-${esc(e.status)}">${esc(e.status)}</span> <b>${esc(e.name)}</b>${e.reason ? ' · ' + esc(e.reason) : ''}</span>`).join('')}</div>` : '';
@@ -589,8 +589,7 @@
     const R = pagg().rank, own = r => r.ha === 'H', W = r => r.res === 'W', ng = nextGameOf(p.team), last = rs.slice().reverse();
     const tile = (l, val, k) => `<div><span>${l}</span><b>${val}</b><i>${k && R[k][p.id] <= 50 ? PK.ord(R[k][p.id]) : ''}</i></div>`;
     const SP = [['Season', rs], ['Home', rs.filter(own)], ['Away', rs.filter(r => !own(r))]].filter(x => x[1].length);
-    const moved = last.find(r => r.team !== p.team), from = moved ? moved.utc : '', have = new Set(rs.map(r => String(r.game)));
-    const dnp = p.left ? [] : D.games.filter(g => g.played && (g.home === p.team || g.away === p.team) && !have.has(String(g.code)) && (g.utc || '') > from).map(g => { const h = g.home === p.team; return { dnp: 1, game: g.code, utc: g.utc, round: g.round, opp: h ? g.away : g.home, ha: h ? 'H' : 'A', res: (h ? g.hs > g.as : g.as > g.hs) ? 'W' : 'L' }; });
+    const dnp = PK.missed(p, rs, t => D.games.filter(g => g.played && (g.home === t || g.away === t)), r => String(r.game ?? r.code)).map(({ t, g }) => { const h = g.home === t; return { dnp: 1, game: g.code, utc: g.utc, round: g.round, team: t, opp: h ? g.away : g.home, ha: h ? 'H' : 'A', res: (h ? g.hs > g.as : g.as > g.hs) ? 'W' : 'L' }; });
     const all = last.concat(dnp).sort((a, b) => (b.utc || '').localeCompare(a.utc || ''));
     const line = r => `<td>${(+r.min).toFixed(0)}</td><td class="k">${r.pts}</td><td>${r.reb}</td><td>${r.ast}</td><td>${r.fgm}-${r.fga}</td><td>${r.fg3m}-${r.fg3a}</td><td>${r.ftm}-${r.fta}</td><td>${r.stl}</td><td>${r.blk}</td><td>${r.tov}</td><td>${r.pf}</td><td>${r.pir}</td>`;
     const P36 = [['PTS', r => r.pts], ['REB', r => r.reb], ['OREB', r => r.oreb], ['AST', r => r.ast], ['STL', r => r.stl], ['BLK', r => r.blk], ['TOV', r => r.tov], ['PF', r => r.pf], ['FGM', r => r.fgm], ['FGA', r => r.fga], ['3PM', r => r.fg3m], ['3PA', r => r.fg3a], ['FTM', r => r.ftm], ['FTA', r => r.fta]];
@@ -603,7 +602,7 @@
       <div class="card" id="tm-per"><h2 class="h2">Per 40 minutes</h2><div class="tablewrap ldw"><table class="ld"><thead><tr><th class="t">Per 40 minutes</th><th>MIN</th>${P36.map(c => `<th class="${c[0] === 'PTS' ? 'k' : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${SP.map(([l, x]) => { const m = x.reduce((a, r) => a + r.min, 0); return `<tr><td class="t">${l}</td><td>${Math.round(m)}</td>${P36.map(([n, f]) => `<td class="${n === 'PTS' ? 'k' : ''}">${m ? (x.reduce((a, r) => a + (f(r) || 0), 0) / m * 40).toFixed(1) : ''}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div>
       <div class="card tm-s" id="tm-adv"><div class="tm-t"><h2 class="h2">Advanced</h2></div><div id="pa-adv"></div></div>
       <div class="card tm-s" id="tm-shoot"><div class="tm-t"><h2 class="h2">Advanced shooting</h2></div><div id="pa-shoot"></div></div>
-      <div class="card" id="tm-log"><h2 class="h2">Game log</h2><div class="tablewrap ldw"><table class="ld lg"><thead><tr><th class="t">Date</th><th class="t">Opponent</th><th>Res</th><th>MIN</th><th class="k">PTS</th><th>REB</th><th>AST</th><th>FG</th><th>3PT</th><th>FT</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>PIR</th></tr></thead><tbody>${all.map(r => `<tr class="bxr${r.dnp ? ' dnp' : ''}" data-g="${esc(r.game)}" title="Box score"><td class="t">${r.utc ? new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : gDate(r)}</td><td class="t"><span class="ld-o"><i>${r.ha === 'A' ? '@' : 'vs'}</i>${crest(r.opp, '')}${tname(r.opp)}</span></td><td><span class="tag ${(r.res || '').toLowerCase()}">${r.res || ''}</span></td>${r.dnp ? '<td class="t" colspan="12">Did not play</td>' : line(r)}</tr>`).join('')}</tbody></table></div></div>`;
+      <div class="card" id="tm-log"><h2 class="h2">Game log</h2><div class="tablewrap ldw"><table class="ld lg"><thead><tr><th class="t">Date</th><th class="t">Opponent</th><th>Res</th><th>MIN</th><th class="k">PTS</th><th>REB</th><th>AST</th><th>FG</th><th>3PT</th><th>FT</th><th>STL</th><th>BLK</th><th>TOV</th><th>PF</th><th>PIR</th></tr></thead><tbody>${all.map(r => `<tr class="bxr${r.dnp ? ' dnp' : ''}" data-g="${esc(r.game)}" title="Box score"><td class="t">${r.utc ? new Date(r.utc).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : gDate(r)}</td><td class="t"><span class="ld-o"><i>${r.ha === 'A' ? '@' : 'vs'}</i>${crest(r.opp, '')}${tname(r.opp)}</span></td><td><span class="tag ${(r.res || '').toLowerCase()}">${r.res || ''}</span></td>${r.dnp ? '<td class="t" colspan="12">DNP</td>' : line(r)}</tr>`).join('')}</tbody></table></div></div>`;
   }
   document.addEventListener('click', e => { const a = e.target.closest('[data-ng]'); if (!a) return; const g = D.games.find(x => String(x.code) === a.dataset.ng); if (g) { setMatchup(g.home, g.away, g.code); showTab('matchup'); } });
 
@@ -811,6 +810,15 @@
       const a = home ? g.hs : g.as, b = home ? g.as : g.hs, r = a > b ? 'W' : 'L'; a > b ? w++ : l++;
       return `<tr class="bxr" data-g="${esc(g.code)}" title="Box score"${hid}><td class="t">${dstr(g)}</td><td class="t">${op}</td><td><span class="res-${r}">${r}</span> ${a}-${b}</td><td>${w}-${l}</td>${[...five(gbox(g.code, t)), ...five(gbox(g.code, o))].map((x, j) => `<td class="${j === 5 ? 'gl' : ''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>${gs.length > 16 ? `<button class="ghost tm-all">Show all ${gs.length} games</button>` : ''}`;
   }
+  // ---------- transfers ----------
+  function renderMoves() {
+    const by = {}; D.players.forEach(p => { by[p.name] = p; }); const lk = p => p && L.some(r => r.id === p.id) ? `<a class="pl-a" data-pl="${esc(p.id)}">${esc(p.name)}</a>` : '';
+    PK.transfers($('#tfBody'), { url: 'data/transfers.json', id: 'x', row: 'move', teams: () => Object.keys(T).map(t => [t, T[t].name || short(t)]).sort((a, b) => a[1].localeCompare(b[1])), crest: t => T[t] ? crest(t, '') : '', name: t => T[t] ? short(t) : t, tlink: (t, x) => `<a class="tml" data-t="${esc(t)}">${x}</a>`, plink: n => lk(by[n] || byKey(n)) });
+  }
+  let NK = null; const byKey = n => { const f = x => x.normalize('NFD').replace(/[^A-Za-z ]/g, '').toLowerCase().replace(/ (jr|sr|ii|iii|iv)$/, ''); if (!NK) { NK = {}; D.players.forEach(p => { NK[f(p.name)] = p; }); } return NK[f(n)]; };
+  // the club of every player now (data/roster.json, every morning): from = the club of his last game, left = on no roster any more
+  function applyRoster(R) { if (!R || !R.p || Object.keys(R.p).length < 150) return; D.players.forEach(p => { const base = p.from || p.team, x = R.p[p.id]; delete p.from; delete p.left; if (!x) { p.team = p.left = base; p.leftOn = (R.left || {})[p.id]; return; } p.since = x[1] || ''; p.team = x[0]; if (x[0] !== base) p.from = base; }); }
+  const goneTag = (p, t) => !p ? '' : p.left ? '<span class="gone-l">left</span>' : p.team !== t ? `<span class="gone-l">now ${esc(short(p.team))}</span>` : '';
   function rosterRows(t) {
     const by = {}; L.forEach(r => { if (r.team === t) (by[r.id] ||= []).push(r); }); const G = gtot();
     return Object.entries(by).map(([id, rs]) => { const s = {}; ['min', 'pts', 'reb', 'oreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'pir', 'start'].forEach(k => s[k] = rs.reduce((a, r) => a + (+r[k] || 0), 0)); s.dreb = s.reb - s.oreb;
@@ -818,13 +826,14 @@
       return { id, name: rs.at(-1).name, pos: rs.at(-1).pos, n: rs.length, s, m, o }; }).sort((a, b) => b.s.min / b.n * Math.min(1, b.n / 5) - a.s.min / a.n * Math.min(1, a.n / 5));
   }
   function rosterBox(t) {
+    const PB = Object.fromEntries(D.players.map(p => [p.id, p]));
     const rows = rosterRows(t), pc = (a, b) => b ? (100 * a / b).toFixed(1) : '', a = tp.per === 'a';
     const base = [['MIN', s => s.min], ['PTS', s => s.pts], ['FG', s => s.fgm], ['FGA', s => s.fga], ['FG%', s => pc(s.fgm, s.fga), 1], ['3P', s => s.fg3m], ['3PA', s => s.fg3a], ['3P%', s => pc(s.fg3m, s.fg3a), 1], ['FT', s => s.ftm], ['FTA', s => s.fta], ['FT%', s => pc(s.ftm, s.fta), 1], ['OREB', s => s.oreb], ['DREB', s => s.dreb], ['REB', s => s.reb], ['AST', s => s.ast], ['STL', s => s.stl], ['BLK', s => s.blk], ['TOV', s => s.tov], ['PF', s => s.pf], ['PIR', s => s.pir]];
     const sh = (s, m) => s.min / (m.min / 5);
     const adv = [['MIN', x => (x.s.min / x.n).toFixed(1)], ['TS%', ({ s }) => pc(s.pts, 2 * (s.fga + 0.44 * s.fta)), 'True shooting %'], ['eFG%', ({ s }) => pc(s.fgm + 0.5 * s.fg3m, s.fga), 'Effective field goal %'], ['3PA rate', ({ s }) => pc(s.fg3a, s.fga), 'Share of his shots that are 3 pointers'], ['FT rate', ({ s }) => pc(s.fta, s.fga), 'Free throws tried per 100 shots'],
       ['USG%', ({ s, m }) => pc((s.fga + 0.44 * s.fta + s.tov) * (m.min / 5), s.min * (m.fga + 0.44 * m.fta + m.tov)), 'Share of team plays he finished while on the floor'], ['AST%', ({ s, m }) => pc(s.ast, sh(s, m) * m.fgm - s.fgm), 'Share of teammate baskets he assisted while on the floor'], ['OREB%', ({ s, m, o }) => pc(s.oreb, sh(s, m) * (m.oreb + o.reb - o.oreb)), 'Share of offensive rebounds while on the floor'], ['DREB%', ({ s, m, o }) => pc(s.dreb, sh(s, m) * (m.reb - m.oreb + o.oreb)), 'Share of defensive rebounds while on the floor'], ['TOV%', ({ s }) => pc(s.tov, s.fga + 0.44 * s.fta + s.tov), 'Turnovers per 100 plays'], ['STL per ' + PERM, ({ s }) => (s.stl / s.min * PERM).toFixed(1)], ['BLK per ' + PERM, ({ s }) => (s.blk / s.min * PERM).toFixed(1)]];
     const C = a ? adv : base, val = (x, c) => { if (a) return c[1](x); if (c[2]) return c[1](x.s); const v = c[1](x.s); return tp.per === 't' ? Math.round(v) : (tp.per === 'm' ? (c[0] === 'MIN' ? v / x.n : v / x.s.min * PERM) : v / x.n).toFixed(1); };
-    return `<div class="tablewrap ldw"><table class="ld tmt tm-ro"><thead><tr><th class="t">Player</th><th>Pos</th><th>GP</th><th>GS</th>${C.map(c => `<th${a && c[2] ? ` title="${c[2]}"` : ''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr><td class="t"><a class="pl-a" data-pl="${esc(x.id)}">${esc(x.name)}</a></td><td>${x.pos}</td><td>${x.n}</td><td>${x.s.start}</td>${C.map(c => { const v = val(x, c); return `<td class="${c[0] === 'PTS' ? 'v' : +v === 0 ? 'z' : ''}">${v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+    return `<div class="tablewrap ldw"><table class="ld tmt tm-ro"><thead><tr><th class="t">Player</th><th>Pos</th><th>GP</th><th>GS</th>${C.map(c => `<th${a && c[2] ? ` title="${c[2]}"` : ''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr><td class="t"><a class="pl-a" data-pl="${esc(x.id)}">${esc(x.name)}</a>${goneTag(PB[x.id], t)}</td><td>${x.pos}</td><td>${x.n}</td><td>${x.s.start}</td>${C.map(c => { const v = val(x, c); return `<td class="${c[0] === 'PTS' ? 'v' : +v === 0 ? 'z' : ''}">${v}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   const EASTC = [];
   let COACH = {}; fetch('data/coaches.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(j => { COACH = j; if (curTab === 'team' && tp.t && T && L) renderTeamPage(); }).catch(() => {});
@@ -917,7 +926,7 @@
 
   /* ---------- side menu (desktop) / bottom bar (phone): schedule -> game -> players ---------- */
   const SUBL = { cmp: 'Team comparison', h2h: 'Past meetings', props: 'Prop check', players: 'Player props', lineups: 'Lineups' };
-  const TABL = { schedule: 'Schedule', standings: 'Standings', matchup: 'Head to Head', log: 'Player Stats', teams: 'Stats Lab' };
+  const TABL = { schedule: 'Schedule', standings: 'Standings', matchup: 'Head to Head', log: 'Player Stats', moves: 'Transfers', teams: 'Stats Lab' };
   const abbr = c => (typeof ABR !== 'undefined' && ABR[c]) || c;
   const curGame = () => D.games.find(g => String(g.code) === String($('#mGame').value));
   function labGrp() { const ic = document.querySelector('.tabs button[data-tab="teams"] svg')?.outerHTML || '';
@@ -936,7 +945,7 @@
       + '';
     const logo = document.querySelector('.brand .logo');
     side.innerHTML = `<div class="sd-brand">${logo ? logo.outerHTML : ''}</div>
-      <nav>${it('schedule')}${it('standings', stand)}${it('matchup', msub)}${labGrp()}</nav>`;
+      <nav>${it('schedule')}${it('standings', stand)}${it('matchup', msub)}${it('moves')}${labGrp()}</nav>`;
   }
   function playersOf(team) { hp.team = team; hp.id = null; showTab('matchup'); showSub('players'); window.scrollTo({ top: 0 }); }
   document.addEventListener('click', e => {
@@ -957,7 +966,7 @@
     showTab(b.dataset.back); });
   // keep the menu and breadcrumbs in step with whatever changes
   const after = f => function () { const r = f.apply(this, arguments); try { renderSide(); renderCrumbs(); } catch (err) { console.error(err); } return r; };
-  showTab = after((f => function (n) { const r = f.apply(this, arguments); if (n === 'teams') renderTeams(); if (n === 'duel') renderDuel(); if (n === 'team' && T && L) { if (!arguments[1]) tp.t = null; renderTeamPage(); } if (n === 'log' && !arguments[1] && L) { pl.id = null; if (!pl.keep) { pl.q = pl.pos = pl.team = $('#lPlayer').value = $('#lTeam').value = ''; pl.n = 50; } renderLog(); } document.querySelector('.tabs button[data-tab="teams"]')?.classList.toggle('on', LAB.includes(n)); return r; })(showTab)); showSub = after((f => function () { const r = f.apply(this, arguments); renderHP(); headPick(); return r; })(showSub)); renderMatchup = after(renderMatchup);  renderStandings = after(renderStandings);
+  showTab = after((f => function (n) { const r = f.apply(this, arguments); if (n === 'teams') renderTeams(); if (n === 'moves' && T) renderMoves(); if (n === 'duel') renderDuel(); if (n === 'team' && T && L) { if (!arguments[1]) tp.t = null; renderTeamPage(); } if (n === 'log' && !arguments[1] && L) { pl.id = null; if (!pl.keep) { pl.q = pl.pos = pl.team = $('#lPlayer').value = $('#lTeam').value = ''; pl.n = 50; } renderLog(); } document.querySelector('.tabs button[data-tab="teams"]')?.classList.toggle('on', LAB.includes(n)); return r; })(showTab)); showSub = after((f => function () { const r = f.apply(this, arguments); renderHP(); headPick(); return r; })(showSub)); renderMatchup = after(renderMatchup);  renderStandings = after(renderStandings);
   document.addEventListener('click', e => { if (e.target.closest('#stConf button')) setTimeout(renderSide, 0); });
 
   // ---------- boot ----------
@@ -970,7 +979,8 @@
     const yr = (D.season || '').replace(/^E/, '');
     $('#seasonLine').textContent = `${yr}-${String((+yr + 1) % 100).padStart(2, '0')} season · through Round ${D.lastRound}`;
     $('#updated').textContent = D.updated ? 'Updated ' + new Date(D.updated).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-    return fetch('data/injuries.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(inj => {
+    return Promise.all(['injuries', 'roster'].map(x => fetch(`data/${x}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null))).then(([inj, ros]) => {
+      applyRoster(ros);
       INJ = inj;
       if (INJ) Object.values(INJ.teams).flat().forEach(e => { if (e.pid) INJP[e.pid] = e; });
       initSchedule(); initMatchup(); renderStandings(); initLog();
