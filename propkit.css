@@ -134,3 +134,4 @@ a.pk-col:hover .pk-bar{filter:brightness(1.15)}
 .tf-d .pn,.tf-d .pl-a,.tf-d .tml{border:0!important;text-decoration:none!important}.tf-d .pn::after{content:none!important}
 /* home: the page with all hubs */
 .hubs a.hubs-home{margin-left:-10px;padding:0 10px}.hubs a.hubs-home+a{margin-left:0}@media (max-width:899px){.hubs a.hubs-home,.hubs a.hubs-home+a{margin:0}.hubs a.hubs-home{padding:0 4px}.hubs a.hubs-home svg{width:16px;height:16px}}@media (max-width:380px){.hubs a{gap:2px!important;padding:0 2px!important;font-size:12px!important}}
+@media (min-width:900px) and (max-width:1150px){.hx-a nav{gap:0!important}.hx-a nav button{font-size:16.5px!important;padding:0 12px!important}}
